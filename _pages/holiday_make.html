@@ -1,0 +1,176 @@
+---
+layout: page
+permalink: /holiday/make/
+title: Holiday Card Link Tool
+description: Generates encoded NFC card link
+nav: false
+sitemap: false
+---
+{% comment %}
+  Makes the link to write to a holiday NFC card. Same encoding as /holiday/:
+  base64url of UTF-8 "name\nnote", after "#".
+  On Android Chrome, "Write to card" writes the link straight to the tag (Web NFC).
+  Elsewhere, copy the link into an app like NFC Tools.
+{% endcomment %}
+<style>
+  .cardlink { max-width: 560px; }
+  .cardlink label {
+    display: block;
+    font-family: "Geist Mono", ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
+    letter-spacing: -0.03em;
+    font-weight: 600;
+    margin: 1.25rem 0 0.4rem;
+  }
+  .cardlink input,
+  .cardlink textarea,
+  .cardlink .out {
+    width: 100%;
+    font: inherit;
+    font-size: 16px; /* stops iOS zooming in on focus */
+    color: var(--global-text-color);
+    background: var(--global-card-bg-color);
+    border: 1px solid var(--global-divider-color);
+    border-radius: 6px;
+    padding: 0.6rem 0.75rem;
+  }
+  .cardlink input:focus,
+  .cardlink textarea:focus {
+    outline: none;
+    border-color: var(--global-theme-color);
+  }
+  .cardlink textarea { min-height: 6rem; resize: vertical; display: block; }
+  .cardlink .hint { color: var(--global-text-color-light); font-size: 0.875rem; margin-top: 0.3rem; }
+  .cardlink .out {
+    margin-top: 1.5rem;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+    min-height: 2.6rem;
+  }
+  .cardlink .row-btns { display: flex; gap: 0.6rem; margin-top: 1rem; flex-wrap: wrap; }
+  .cardlink .row-btns button,
+  .cardlink .row-btns a {
+    flex: 1 1 140px;
+    font-family: "Geist Mono", ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
+    letter-spacing: -0.03em;
+    font-size: 0.95rem;
+    text-align: center;
+    text-decoration: none;
+    color: var(--global-theme-color);
+    background: transparent;
+    border: 1px solid var(--global-theme-color);
+    border-radius: 6px;
+    padding: 0.55rem 0.75rem;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .cardlink .row-btns button:hover:not(:disabled),
+  .cardlink .row-btns a:hover {
+    color: var(--global-hover-text-color);
+    background: var(--global-hover-color);
+  }
+  .cardlink .row-btns .primary {
+    color: var(--global-hover-text-color);
+    background: var(--global-theme-color);
+  }
+  .cardlink .row-btns button:disabled { opacity: 0.4; cursor: default; }
+  .cardlink #status { margin-top: 1rem; min-height: 1.5em; }
+  .cardlink #status.ok { color: var(--global-tip-block); }
+  .cardlink #status.bad { color: var(--global-danger-block); }
+  .cardlink .over { color: var(--global-danger-block); }
+</style>
+
+<div class="cardlink">
+  <label for="to">Name</label>
+  <input id="to" maxlength="40" autocomplete="off" placeholder="">
+
+  <label for="msg">Note</label>
+  <textarea id="msg" maxlength="400" placeholder=""></textarea>
+
+  <div class="out" id="url"></div>
+  <div class="hint" id="size"></div>
+
+  <div class="row-btns">
+    <button id="write" class="primary">Write to card</button>
+    <button id="copy">Copy link</button>
+    <a id="open" target="_blank" rel="noopener">Preview</a>
+  </div>
+  <div id="status" role="status"></div>
+  <div class="hint" id="nfcHint"></div>
+</div>
+
+<script>
+  (function () {
+    var BASE = location.origin + {{ '/holiday/' | relative_url | jsonify }};
+    // The tag's NDEF space; the "https://" prefix is stored as one byte.
+    var TAG_BYTES = 868;
+
+    var toEl = document.getElementById('to');
+    var msgEl = document.getElementById('msg');
+    var urlEl = document.getElementById('url');
+    var sizeEl = document.getElementById('size');
+    var openEl = document.getElementById('open');
+    var writeBtn = document.getElementById('write');
+    var copyBtn = document.getElementById('copy');
+    var statusEl = document.getElementById('status');
+
+    function encode(text) {
+      var bytes = new TextEncoder().encode(text);
+      var bin = '';
+      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function currentUrl() {
+      var to = toEl.value.trim();
+      var msg = msgEl.value.trim();
+      if (!to && !msg) return BASE;
+      return BASE + '#' + encode(to + '\n' + msg);
+    }
+
+    function setStatus(text, cls) {
+      statusEl.textContent = text;
+      statusEl.className = cls || '';
+    }
+
+    function update() {
+      var url = currentUrl();
+      urlEl.textContent = url;
+      openEl.href = url;
+      var bytes = new TextEncoder().encode(url.replace(/^https?:\/\//, '')).length + 8;
+      sizeEl.textContent = bytes + ' of ~' + TAG_BYTES + ' bytes on the card';
+      sizeEl.className = 'hint' + (bytes > TAG_BYTES ? ' over' : '');
+      setStatus('');
+    }
+
+    toEl.addEventListener('input', update);
+    msgEl.addEventListener('input', update);
+    update();
+
+    copyBtn.addEventListener('click', function () {
+      navigator.clipboard.writeText(currentUrl()).then(
+        function () { setStatus('Link copied.', 'ok'); },
+        function () { setStatus('Could not copy. Press and hold the link to copy it.', 'bad'); }
+      );
+    });
+
+    // Web NFC: Android Chrome only, over HTTPS (or localhost).
+    if (!('NDEFReader' in window)) {
+      writeBtn.disabled = true;
+      writeBtn.title = 'Needs Chrome on Android';
+      document.getElementById('nfcHint').textContent =
+        'To write the link directly, open in a Chromium browser on Android. Otherwise, you can copy the link into an NFC app.';
+    }
+
+    writeBtn.addEventListener('click', function () {
+      var url = currentUrl();
+      var ndef = new NDEFReader();
+      setStatus('Hold the card to the back of your phone…');
+      writeBtn.disabled = true;
+      ndef.write({ records: [{ recordType: 'url', data: url }] }, { overwrite: true }).then(
+        function () { setStatus('Written! Tap the card again to test it.', 'ok'); },
+        function (err) { setStatus('Write failed: ' + err.message, 'bad'); }
+      ).finally(function () { writeBtn.disabled = false; });
+    });
+  })();
+</script>
