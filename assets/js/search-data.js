@@ -70,6 +70,11 @@ ninja.data = [{
           description: "using all-original CAD, an Arduino Micro, and a fork of the deej project",
           section: "Projects",handler: () => {
               window.location.href = "/projects/deej/";
+            },},{id: "projects-smart-nfc-holiday-cards-and-greeting-system",
+          title: 'Smart NFC Holiday Cards and Greeting System',
+          description: "adapting my light-up business card for the holidays and making a custom greeting page",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/holidaycard/";
             },},{id: "projects-synthetic-aperture-radar-at-mit-lincoln-laboratory",
           title: 'Synthetic Aperture Radar at MIT Lincoln Laboratory',
           description: "conducting and presenting research on SAR and Doppler at MIT LL RISE",
