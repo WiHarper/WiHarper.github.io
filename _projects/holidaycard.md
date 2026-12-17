@@ -68,6 +68,7 @@ My business card sends phones a link to [connect.wilsonharper.net](https://conne
 
 
 Here's an example link: [https://wlsn.ee/h#V2Vic2l0ZSBWaWV3ZXIKSGVsbG8gdGhlcmUh](https://wlsn.ee/h#V2Vic2l0ZSBWaWV3ZXIKSGVsbG8gdGhlcmUh)
+{: style="overflow-wrap: anywhere;"}
 
 <div class="row justify-content-sm-center">
     <div class="col-sm-6 mt-3 mt-md-0">
