@@ -75,7 +75,7 @@ Here's an example link: [https://wlsn.ee/h#V2Vic2l0ZSBWaWV3ZXIKSGVsbG8gdGhlcmUh]
     </div>
 </div>
 
-With some help from Claude Code, I made a tool on my website that makes it easy to generate these encoded links--in fact, it uses the WebNFC API to write to the card directly in a mobile Chromium browser. With it, I can quickly personalize cards before I give them out.
+With some help from Claude Code, I made a tool on my website that makes it easy to generate these encoded links--in fact, it uses the WebNFC API to write to the card directly in a mobile Chrome browser. With it, I can quickly personalize cards before I give them out.
 
 <div class="row justify-content-sm-center">
     <div class="col-sm-6 mt-3 mt-md-0">
