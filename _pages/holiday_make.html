@@ -7,7 +7,8 @@ nav: false
 sitemap: false
 ---
 {% comment %}
-  Makes the link to write to a holiday NFC card. Same encoding as /holiday/:
+  Makes the link to write to a holiday NFC card: https://wlsn.ee/h#CODE, which
+  the wlsn.ee shortener redirects to /holiday/. Same encoding as /holiday/:
   base64url of UTF-8 "name\nnote", after "#".
   On Android Chrome, "Write to card" writes the link straight to the tag (Web NFC).
   Elsewhere, copy the link into an app like NFC Tools.
@@ -101,7 +102,9 @@ sitemap: false
 
 <script>
   (function () {
-    var BASE = location.origin + {{ '/holiday/' | relative_url | jsonify }};
+    // Short link: wlsn.ee/h redirects to wilsonharper.net/holiday/, and the
+    // browser carries the "#..." part across the redirect.
+    var BASE = 'https://wlsn.ee/h';
     // The tag's NDEF space; the "https://" prefix is stored as one byte.
     var TAG_BYTES = 868;
 
