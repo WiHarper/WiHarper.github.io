@@ -53,7 +53,7 @@ NextPCB made a batch of ten. The silkscreen is spot-on, the ENIG finish looks si
 The firmware is a modified version of the original code. It cycles through three Christmas-themed modes:
 
 1. Twinkle: LEDs fade in and out at random speeds
-2. Alternating flash: odd and even LEDs turn on and off and alternate, with a fade between them
+2. Alternating flash: odd and even LEDs turn on and off, with a fade between them
 3. Chase: every fifth LED lights up and steps around the perimeter 
 
 And the star twinkles like an old light bulb.
