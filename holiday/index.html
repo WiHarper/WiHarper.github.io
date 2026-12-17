@@ -1,0 +1,50 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1"> <meta name="robots" content="noindex"> <title>Happy Holidays!</title> <link rel="icon" href="/assets/img/favicon.ico"> <link rel="preconnect" href="https://fonts.googleapis.com"> <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&amp;family=Inter:wght@400;600&amp;display=swap" rel="stylesheet"> <style>:root{--bg:#0d1030;--bg2:#151a4a;--text:#f4f4fb}*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:radial-gradient(ellipse at 50% 0%,var(--bg2),var(--bg) 70%) fixed;color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:32px 16px;overflow-x:hidden}.snow{position:fixed;inset:0;pointer-events:none;z-index:0}.flake{position:absolute;top:-10px;border-radius:50%;background:rgba(255,255,255,0.8);animation:fall linear infinite}@keyframes fall{to{transform:translate(var(--drift),105vh)}}main{position:relative;z-index:1;width:100%;max-width:560px;text-align:center}h1{font-family:"Dancing Script",cursive;font-size:clamp(2.6rem,11vw,4rem);line-height:1.1;margin:0 0 16px}.msg{font-size:1.2rem;line-height:1.55;margin:0 auto 28px;max-width:44ch;white-space:pre-line;overflow-wrap:anywhere}.signoff{font-family:"Dancing Script",cursive;font-size:1.8rem;margin:0}@media(prefers-reduced-motion:reduce){.snow{display:none}}</style> </head> <body> <div class="snow" aria-hidden="true"></div> <main> <h1 id="greeting">Happy Holidays!</h1> <p class="msg" id="msg">Wishing you a bright, warm, and restful holiday season.</p> <p class="signoff">— Wilson</p> </main> <script>
+  (function () {
+    // The part after "#" is base64url-encoded UTF-8 "name\nnote".
+    // (Hidden from casual view, not secret. The "#" part never reaches the server.)
+    function decode(s) {
+      s = s.replace(/-/g, '+').replace(/_/g, '/');
+      while (s.length % 4) s += '=';
+      var bin = atob(s);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    }
+
+    // a new card tapped while this page is open only changes the "#" part
+    window.addEventListener('hashchange', function () { location.reload(); });
+
+    var code = location.hash.slice(1);
+    if (code) {
+      try {
+        var parts = decode(code).split('\n');
+        var to = (parts.shift() || '').trim().slice(0, 40);
+        var msg = parts.join('\n').trim().slice(0, 400);
+        if (to) {
+          document.getElementById('greeting').textContent = 'Happy Holidays, ' + to + '!';
+          document.title = 'Happy Holidays, ' + to + '!';
+        }
+        if (msg) document.getElementById('msg').textContent = msg;
+      } catch (e) {
+        // bad code: keep the default greeting
+      }
+    }
+
+    // --- snow ---
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var snow = document.querySelector('.snow');
+      for (var i = 0; i < 50; i++) {
+        var f = document.createElement('div');
+        var size = 2 + Math.random() * 4;
+        f.className = 'flake';
+        f.style.left = (Math.random() * 100) + 'vw';
+        f.style.width = f.style.height = size + 'px';
+        f.style.opacity = (0.3 + Math.random() * 0.6).toFixed(2);
+        f.style.setProperty('--drift', ((Math.random() - 0.5) * 80).toFixed(0) + 'px');
+        f.style.animationDuration = (6 + Math.random() * 8).toFixed(1) + 's';
+        f.style.animationDelay = (-Math.random() * 14).toFixed(1) + 's';
+        snow.appendChild(f);
+      }
+    }
+  })();
+</script> </body> </html>
