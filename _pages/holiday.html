@@ -15,7 +15,7 @@ sitemap: false
 <link rel="icon" href="{{ '/assets/img/favicon.ico' | relative_url }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;600&family=Roboto:wght@300&display=swap" rel="stylesheet">
 <!--
   Holiday greeting, opened by tapping a holiday NFC card.
   The name and note are packed into the part of the URL after "#".
@@ -68,6 +68,8 @@ sitemap: false
     overflow-wrap: anywhere;
   }
   .signoff { font-family: "Dancing Script", cursive; font-size: 1.8rem; margin: 0; }
+  .more { font-family: Roboto, sans-serif; font-weight: 300; font-size: 0.9rem; margin: 32px 0 0; opacity: 0.8; }
+  .more a { color: inherit; }
 
   @media (prefers-reduced-motion: reduce) {
     .snow { display: none; }
@@ -81,6 +83,7 @@ sitemap: false
   <h1 id="greeting">Happy Holidays!</h1>
   <p class="msg" id="msg">Wishing you a joyful holiday season.</p>
   <p class="signoff">— Wilson</p>
+  <p class="more">Learn more <a href="https://wilsonharper.net/projects/holidaycard">here</a>.</p>
 </main>
 
 <script>
