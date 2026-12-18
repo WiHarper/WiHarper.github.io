@@ -34,12 +34,6 @@ Like my business card--and like most greeting cards--my holiday card doesn't hav
 
 After [NextPCB](https://www.nextpcb.com/) learned about my NFC business card, they reached out to collaborate on a holiday version. They covered fabrication and assembly, and their quick work got the cards here in time for Christmas. Big thanks to the NextPCB team for sponsoring this project. All design files have been added to the [original repo](https://github.com/WiHarper/nfc-card).
 
-<div class="row justify-content-sm-center">
-    <div class="col-sm-6 mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/holidaycard/stack.jpg" alt="Stack of green holiday PCB cards with gold antenna borders on a wooden table" title="Stack of holiday cards" class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-
 ---
 
 ## Hardware
