@@ -29,7 +29,7 @@ published: true
 <br>
 
 
-Like my business card--and like most greeting cards--my holiday card doesn't have a battery. But when you tap it to a phone, the festive lights around the perimeter shine, and so does the star at the top of the Christmas tree. 
+Like my business card--and like most greeting cards--my holiday card doesn't have a battery. But when you tap it to a phone, the Christmas-y lights around the perimeter shine, and so does the star at the top of the Christmas tree. 
 
 
 After [NextPCB](https://www.nextpcb.com/) learned about my NFC business card, they reached out to collaborate on a holiday version. They covered fabrication and assembly, and their quick work got the cards here in time for Christmas. Big thanks to the NextPCB team for sponsoring this project. All design files have been added to the [original repo](https://github.com/WiHarper/nfc-card).
