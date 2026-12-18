@@ -10,6 +10,7 @@ related publications: false
 
 I built an ADS-B ground station on my dorm balcony--behind restrictive campus WiFi and in Houston heat--using a Pi Zero 2 W, a DIY quarter-wave antenna, and Cloudflare Tunnel and Tailscale. I increased message rate from ~5 to ~750 msg/s, and it now tracks aircraft from Austin to Louisiana.
 
+{% comment %
 
 <div class="map-facade" id="mapContainer" onclick="loadMap()" role="button" tabindex="0" onkeydown="if(event.key === 'Enter') loadMap()">
     <img src="/assets/img/adsb/preview.png" alt="Live ADS-B Map Preview" class="map-placeholder">
@@ -18,7 +19,7 @@ I built an ADS-B ground station on my dorm balcony--behind restrictive campus Wi
         <span>View Live Map</span>
     </div>
 </div>
- 
+
 <style>
     .map-facade {
         width: 100%;
@@ -91,6 +92,8 @@ I built an ADS-B ground station on my dorm balcony--behind restrictive campus Wi
 <br>
 
 You can view the live feed in its own tab [here](https://adsb.wilsonharper.net/?temptrails=1000&centerReceiver&zoom=9&rangeRings=1&extendedlabels=1).
+
+{% endcomment %}
 
 ## Motivation
 
