@@ -9,7 +9,7 @@ related_publications: false
 published: true
 ---
 
-*A holiday-themed follow-up to my [NFC-powered business card](https://wlsn.ee/nfc), supported by NextPCB*
+*A holiday-themed follow-up to my [NFC-powered business card](https://wlsn.ee/nfc), supported by NextPCB.*
 
 
 <div class="row justify-content-sm-center">
@@ -29,7 +29,7 @@ published: true
 <br>
 
 
-Like my business card--and like most greeting cards--my holiday card doesn't have a battery. But when you tap it to a phone, the Christmas-y lights around the perimeter shine, and so does the star at the top of the Christmas tree. 
+Like my business card--and like most greeting cards--my holiday greeting card doesn't have a battery. But when you tap it to a phone, the Christmas-y lights around the perimeter twinkle, and so does the star at the top of the Christmas tree. 
 
 
 After [NextPCB](https://www.nextpcb.com/) learned about my NFC business card, they reached out to collaborate on a holiday version. They covered fabrication and assembly, and their quick work got the cards here in time for Christmas. Big thanks to the NextPCB team for sponsoring this project. All design files have been added to the [original repo](https://github.com/WiHarper/nfc-card).
@@ -38,7 +38,7 @@ After [NextPCB](https://www.nextpcb.com/) learned about my NFC business card, th
 
 ## Hardware
 
-The circuit is almost identical to the original card, so I'll stick to what changed. The two changes are:
+The circuit is almost identical to the original card, so I'll stick to what changed:
 - I moved the status LED to the Christmas tree's star and switched it to be yellow.
 - I removed the UPDI protection diode. None of the original cards had issues with static electricity, and the exposed antenna is a more likely entry point anyway.
 
@@ -55,6 +55,12 @@ Naturally, I updated the silkscreen to include a holiday message:
 
 
 NextPCB made a batch of ten. The silkscreen is spot-on, the ENIG finish looks sick, and all ten work perfectly.
+
+<div class="row justify-content-sm-center">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/holidaycard/stack.jpg" alt="A single holiday card on a wooden table, showing the Christmas tree, gold antenna traces and LEDs" title="Holiday card" class="img-fluid rounded z-depth-1" %}
+    </div>
+</div>
 
 ---
 
@@ -100,10 +106,10 @@ As with the original, iPhones don't power the card long enough for it to light u
 
 ## Wrap-Up
 
-I've really enjoyed this project. I got to relax a bit and focus on aesthetics and user experience, since I knew the PCB itself was good to go. Passing the cards out has been a blast, and peoples' reaction to the customized greeting is super fun to see. 
+I've really enjoyed this project. I got to relax a bit and focus on aesthetics and user experience, since I knew the PCB itself was good to go. Passing the cards out has been a blast, and peoples' reactions to the customized greeting are super fun to see. 
 
 <div class="row justify-content-sm-center">
-    <div class="col-sm-6 mt-3 mt-md-0">
+    <div class="col-sm mt-3 mt-md-0">
         {% include figure.liquid loading="lazy" path="assets/img/holidaycard/hero.jpg" alt="A single holiday card on a wooden table, showing the Christmas tree, gold antenna traces and LEDs" title="Holiday card" class="img-fluid rounded z-depth-1" %}
     </div>
 </div>
