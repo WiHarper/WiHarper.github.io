@@ -89,6 +89,13 @@ const S = {
 async function ensureSwd() {
   if (S.link.swd) return;
   await S.link.connect(S.khz);
+  // a reconnect in the middle of a job: make sure it's still the same board (a moved cable must not splice
+  // another board's flash into this download)
+  if (S.uid) {
+    const b = await S.link.read(UID_ADDR, 12), c = await S.link.read(UID_ADDR, 12);
+    const uid = same(b, c) ? [0, 4, 8].map(k => hex8(u32(b, k))).join("-") : null;
+    if (uid !== S.uid) { S.link.swd = false; S.logAddr = S.mbAddr = null; throw new Error("a different board (or a garbled ID) answered after reconnecting: stopped"); }
+  }
 }
 async function rd(addr, len) { await ensureSwd(); return S.link.read(addr, len); }
 async function wr(addr, v) { await ensureSwd(); return S.link.write32(addr, v); }
@@ -351,8 +358,11 @@ async function mainLoop() {
         const [name, fn] = jobs.shift();
         S.busy = name; S.progress = ""; render();
         S.queued = null;
+        let lock = null;                // keep a phone's screen on during a job (a sleeping page stalls USB)
+        try { lock = navigator.wakeLock ? await navigator.wakeLock.request("screen") : null; } catch (_) {}
         try { await fn(); }
         catch (e) { say(name + " failed: " + e.message, "bad"); if (name === "export") say("press Export again: it resumes where it stopped", "warn"); }
+        if (lock) lock.release().catch(() => {});
         S.busy = null; S.progress = ""; S.lastFlashState = null;
       }
       const st = await readStatus();
