@@ -14,8 +14,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100;400;600&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
 <!--
-  TinyFC Mission Control for the web: status, export and erase for a TinyFC Rev A flight logger through an
-  ST-Link, using WebUSB (Chrome on Android or a desktop). The same protocol and checks as tinyfc.py.
+  TinyFC Mission Control for the web: status, live readings, export, erase, bench recordings, axis setup and the
+  board's name, for a TinyFC Rev A flight logger through an ST-Link, using WebUSB (Chrome on Android or a desktop).
 -->
 <style>
   :root {
@@ -51,7 +51,8 @@
   #progress { font-family: var(--mono); font-size: 14px; margin-top: 12px; min-height: 1.4em; }
   #confirm { margin-top: 16px; padding: 14px 16px; border-radius: 4px; background: var(--card);
              box-shadow: 0 2px 5px rgba(0, 0, 0, .16), 0 2px 10px rgba(0, 0, 0, .12); }
-  #confirm input { font: 16px var(--mono); padding: 8px; width: 9em; margin: 10px 10px 0 0; border: 1px solid var(--divider);
+  .inline { margin-top: 14px; }
+  .inline input, #confirm input { font: 16px var(--mono); padding: 8px; width: 9em; margin: 10px 10px 0 0; border: 1px solid var(--divider);
                    border-radius: 4px; background: var(--bg); color: var(--text); }
   .card { margin-top: 14px; }
   .card .label { font-family: var(--mono); font-weight: 600; }
@@ -75,8 +76,16 @@
   <div id="status"></div>
   <div class="actions" id="actions" hidden>
     <button id="export">Export recordings</button>
+    <button id="record" class="plain" title="bench mode, blank flash: a 120 s full-rate recording">Record 120 s</button>
+    <button id="axesBtn" class="plain" title="stand the rocket nose-up and still first">Axis setup</button>
+    <button id="rename" class="plain">Rename</button>
     <button id="erase" class="danger">Erase flash</button>
     <button id="disconnect" class="plain">Disconnect</button>
+  </div>
+  <div id="renameForm" class="inline" hidden>
+    <input id="renameInput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Name">
+    <button id="renameGo">Save name</button>
+    <button id="renameCancel" class="plain">Cancel</button>
   </div>
   <div id="progress"></div>
   <div id="confirm" hidden>
@@ -85,6 +94,12 @@
     <button id="confirmGo" class="danger">Erase</button>
     <button id="confirmCancel" class="plain">Cancel</button>
   </div>
+  </section>
+
+  <section id="liveBox" hidden>
+  <h2>Live</h2>
+  <div id="live"></div>
+  <div class="actions"><button id="zero" class="plain">Zero altitude</button></div>
   </section>
 
   <h2 id="sumHead" hidden>Exported</h2>

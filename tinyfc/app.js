@@ -1,5 +1,5 @@
-// TinyFC Mission Control (web): status, export and erase for a TinyFC Rev A logger (firmware v3) through an
-// ST-Link. A port of the parts of firmware/logger/tools/tinyfc.py and tfc.py it needs; same protocol, same checks.
+// TinyFC Mission Control (web): status, live readings, export, erase, bench recordings, axis setup and the board's
+// name, for a TinyFC Rev A logger (firmware v3 or v4) through an ST-Link. Same protocol and checks as tinyfc.py.
 "use strict";
 const { u32, hex8 } = StLink;
 
@@ -9,27 +9,50 @@ const LOG_MAGIC = 0x10C6E401, MB_MAGIC = 0x584F424D, UID_ADDR = 0x1FFF7550;
 const LOG_FIELDS = ["magic", "state", "fault", "slot", "flight", "batt_mv_boot", "vdda_mv_boot", "nonblank0", "nonblank1",
   "trig_source", "pages_written", "imu_samples", "baro_samples", "dropped_pages", "max_queue", "flash_errors",
   "imu_overruns", "max_amag_mg", "recordings", "loop_max_us", "acc_x", "acc_y", "acc_z", "gyro_x", "gyro_y", "gyro_z",
-  "p_raw", "t_raw", "batt_mv_now", "live_count", "fw_version", "fw_crc", "fw_size"];
+  "p_raw", "t_raw", "batt_mv_now", "live_count", "fw_version", "fw_crc", "fw_size", "uid0", "uid1", "uid2",
+  // v4 only (on v3 these words are whatever follows the block in RAM: use them only if fw_version >= 4)
+  "num_slots", "slot_size", "false_starts", "stop_reason", "reset_flags", "spi_timeouts", "adc_timeouts",
+  "name0", "name1", "name2", "name3"];
 // fields that change only on events, so two quick reads must agree on them (a bad cable can flip bits unseen)
 const STABLE = ["magic", "state", "fault", "slot", "flight", "batt_mv_boot", "vdda_mv_boot", "nonblank0", "nonblank1",
   "trig_source", "recordings", "fw_version", "fw_crc", "fw_size"].map(f => LOG_FIELDS.indexOf(f));
 const BOOT = 0, ARMED = 1, RECORDING = 2, FINISHING = 3, FULL = 4, BENCH = 5, FAULT = 6;
 const STATE_NAMES = ["BOOT", "ARMED", "RECORDING", "FINISHING", "FULL", "BENCH", "FAULT"];
-const STATE_HELP = ["checking the flash is blank (about 20 s)", "waiting for launch (3 g for 100 ms)", "recording 120 s",
-  "writing the last pages", "both slots used: export, then erase", "",
-  "see the fault below"];
+const STATE_HELP = ["checking or erasing the flash", "waiting for launch", "recording",
+  "writing the last pages", "recording saved: export, then erase on USB", "", "see the fault below"];
+const LIVE_STATES = [ARMED, RECORDING, FINISHING, FULL, BENCH];
+const STOP_REASONS = { 1: "landed", 2: "flash full", 3: "timer (bench)", 4: "flush timeout" };
 const FAULTS = { 1: "IMU did not configure", 2: "barometer did not configure", 3: "flash ID or protection bits wrong",
   5: "flash write error" };
 const MAILBOX_STATES = [ARMED, FULL, BENCH, FAULT];
-const SLOT_SIZE = 0x1FF800, NUM_SLOTS = 2;
+const SLOT_SIZE = 0x1FF800, NUM_SLOTS = 2;           // firmware v3; v4 says its own layout in the status block
+const v4 = () => !!(S.st && S.st.fw_version >= 4);
+function layout() {                                   // [number of slots, slot size]
+  const st = S.st;
+  if (v4() && (st.num_slots === 1 || st.num_slots === 2) && st.slot_size > 0 && st.slot_size <= 0x400000) return [st.num_slots, st.slot_size];
+  return [NUM_SLOTS, SLOT_SIZE];
+}
+// the name the board keeps in its own flash (v4), else the list below
+function boardName() {
+  if (v4()) {
+    let n = "";
+    for (const k of ["name0", "name1", "name2", "name3"]) for (let i = 0; i < 4; i++) {
+      const c = (S.st[k] >>> (8 * i)) & 255;
+      if (c >= 32 && c < 127) n += String.fromCharCode(c); else if (c) return BOARDS[S.uid] || null;
+    }
+    if (n) return n;
+  }
+  return BOARDS[S.uid] || null;
+}
 const WINDOW = 8192, HDR = 64;
-const CMD_INFO = 1, CMD_READ = 2, CMD_BLANK = 3, CMD_ERASE = 4, ERASE_KEY = 0xE7A5E000;
+const CMD_INFO = 1, CMD_READ = 2, CMD_BLANK = 3, CMD_ERASE = 4, CMD_TRIGGER = 5, CMD_SET_NAME = 6;
+const ERASE_KEY = 0xE7A5E000, NAME_KEY = 0x4E414D45;
 const MB_FIELDS = ["magic", "req_seq", "cmd", "arg0", "arg1", "key", "done_seq", "status", "r_addr", "r_len", "r_crc32",
   "r_value", "batt_mv", "flash_sr12", "busy_ms", "reserved"];
 const MB_STATUS = { 0: "ok", 1: "bad command", 2: "bad arguments", 3: "refused: wrong key", 4: "refused: not on USB 5 V",
   5: "refused: flash protection bits set", 6: "flash timeout", 7: "flash command failed",
   8: "refused: board busy, or not allowed in this mode" };
-// board names, from firmware/logger/tools/boards.json
+// board names for firmware v3 (v4 boards carry their own), from logger/tools/boards.json
 const BOARDS = {
   "007D0040-53465006-20353446": "Eagle", "002B003F-53465006-20353446": "Intrepid",
   "006C0041-53465006-20353446": "Challenger", "003B003F-53465006-20353446": "Antares",
@@ -56,6 +79,9 @@ const S = {
   busy: null, progress: "", exported: new Set(),  // "uid/slot" exported and checked this session
   partial: new Map(),                              // "uid/slot" -> bytes downloaded so far (resume after a drop)
   confirm: null,                                   // pending erase confirmation
+  renaming: false,                                 // the rename form is open
+  opening: false,                                  // an ST-Link is being opened (don't start a second loop)
+  zeroAlt: null,                                   // live view: altitude zero (m)
   error: "",
 };
 
@@ -110,7 +136,8 @@ async function request(cmd, arg0 = 0, arg1 = 0, key = 0, want = 0, timeoutMs = 1
   const hdr = async () => { const b = await rd(S.mbAddr, HDR); const h = {}; MB_FIELDS.forEach((f, i) => h[f] = u32(b, 4 * i)); return h; };
   let h = await hdr();
   if (h.magic !== MB_MAGIC) { S.mbAddr = null; throw new Error("mailbox moved (board reset?)"); }
-  const seq = S.seq = ((Math.max(h.done_seq, S.seq) + 1) >>> 0) || 1;   // never reuse a sequence number
+  // never reuse a sequence number, nor one a request still pending on the board uses (another tool's, say)
+  const seq = S.seq = ((Math.max(h.done_seq, h.req_seq, S.seq) + 1) >>> 0) || 1;
   for (const [off, v] of [[8, cmd], [12, arg0], [16, arg1], [20, key], [4, seq]]) await wr(S.mbAddr + off, v);
   const t0 = Date.now();
   for (;;) {
@@ -139,10 +166,11 @@ async function flashRead(addr, n) {
   for (let attempt = 1; attempt <= 8; attempt++) {
     try {
       const { h, win } = await request(CMD_READ, addr, n, 0, n, 10000);
-      if (h.status !== 0) throw new Error("read " + addr.toString(16) + ": " + (MB_STATUS[h.status] || h.status));
+      // the board refused (busy recording, bad arguments): a clear answer, not a wiring problem; don't retry
+      if (h.status !== 0) { const e = new Error("read " + addr.toString(16) + ": " + (MB_STATUS[h.status] || h.status)); e.final = true; throw e; }
       if (h.r_addr === addr && h.r_len === n && crc32(win) === h.r_crc32) { S.badBlocks = 0; return win; }
       last = "CRC/address mismatch";
-    } catch (e) { last = e.message; }
+    } catch (e) { if (e.final) throw e; last = e.message; }
     S.badBlocks++;
     if (S.badBlocks % 2 === 0) {
       const slower = SPEEDS.find(k => k < S.khz);
@@ -155,7 +183,7 @@ async function flashRead(addr, n) {
   throw new Error("block failed 8 times (" + last + "): check the wiring");
 }
 
-async function slotUsed(k) { return !allFF(await flashRead(k * SLOT_SIZE, 4096)); }
+async function slotUsed(k) { return !allFF(await flashRead(k * layout()[1], 4096)); }
 async function blankBytes(addr, n) {
   const { h } = await req(CMD_BLANK, addr, n, 0, 0, 10000);
   if (h.status !== 0 || h.r_addr !== addr || h.r_len !== n) throw new Error("blank check: bad reply");
@@ -163,20 +191,22 @@ async function blankBytes(addr, n) {
 }
 async function readFlashInfo() {
   const { h } = await req(CMD_INFO, 0, 0, 0, 0, 5000);
+  if (h.status !== 0) throw new Error("flash info: " + (MB_STATUS[h.status] || h.status));
   const slots = [];
-  for (let k = 0; k < NUM_SLOTS; k++) slots.push(await slotUsed(k));
+  for (let k = 0; k < layout()[0]; k++) slots.push(await slotUsed(k));
   S.flash = { id: h.r_value, sr: h.flash_sr12, slots };
 }
 
 // ---- actions
 async function doExport() {
-  const stamp = timestamp(), name = BOARDS[S.uid] || "unnamed";
+  const stamp = timestamp(), name = boardName() || "unnamed";
+  const [nSlots, slotSize] = layout();
   let used = 0;
   S.retries = 0;
-  for (let k = 0; k < NUM_SLOTS; k++) {
+  for (let k = 0; k < nSlots; k++) {
     if (!(await slotUsed(k))) { say("slot " + (k + 1) + ": empty"); continue; }
     used++;
-    const key = S.uid + "/" + k, base = k * SLOT_SIZE, end = base + SLOT_SIZE;
+    const key = S.uid + "/" + k, base = k * slotSize, end = base + slotSize;
     let out = S.partial.get(key) || new Uint8Array(0);
     if (out.length) {
       if (same(await flashRead(base, WINDOW), out.subarray(0, WINDOW))) say("slot " + (k + 1) + ": resuming at " + (out.length >> 10) + " KB");
@@ -192,6 +222,7 @@ async function doExport() {
     const recEnd = base + hi * 256;
     // read to the end plus one block that must be blank; if it isn't, the search was fooled: read on
     let stop = Math.min(end, base + (Math.ceil((recEnd - base) / WINDOW) + 1) * WINDOW);
+    stop = Math.min(end, Math.max(stop, base + Math.ceil(out.length / WINDOW) * WINDOW));   // a resume may already be past it
     let buf = new Uint8Array(stop - base); buf.set(out);
     let got = out.length;
     const t0 = Date.now(), start = got;
@@ -214,12 +245,13 @@ async function doExport() {
     const data = buf.subarray(0, got);
     const stem = stamp + "_" + name.replace(/[^A-Za-z0-9_-]/g, "_") + "_slot" + (k + 1);
     S.progress = "slot " + (k + 1) + ": summarising";
-    const sum = TinyDecode.slotSummary(data, stamp, k + 1, BOARDS[S.uid]);
+    const sum = TinyDecode.slotSummary(data, stamp, k + 1, boardName());
+    // only the .bin downloads by itself: a second automatic download makes Chrome ask "download multiple
+    // files?", and if that's missed nothing is saved. The summary has its own Save button.
     saveFile(stem + ".bin", data, "application/octet-stream");
-    saveFile(stem + "_summary.txt", sum.text.replace(/\n/g, "\r\n"), "text/plain");
     S.partial.delete(key);
-    say("saved " + stem + ".bin and _summary.txt", "ok");
-    showSummary(k + 1, sum);
+    say("download started: " + stem + ".bin (check it's in Downloads before erasing)", "ok");
+    showSummary(k + 1, sum, stem + "_summary.txt");
     if (sum.ok) S.exported.add(key);
     else say("slot " + (k + 1) + ": the recording has problems (see the summary)", "warn");
   }
@@ -232,6 +264,7 @@ async function doExport() {
 async function doErase(uidAtConfirm) {
   const st = await readStatus(), uid = await readUid();
   if (uid !== uidAtConfirm || st.state !== BENCH) { say("erase cancelled: not the same board in BENCH as when you confirmed", "bad"); return; }
+  S.st = st;
   S.progress = "erasing the whole flash (up to 30 s)";
   render();
   let r;
@@ -247,8 +280,52 @@ async function doErase(uidAtConfirm) {
     say("blank check: " + (good ? "all blank" : h.r_value + " bytes not erased"), good ? "ok" : "bad");
     if (good) say("ready to fly: unplug, then connect the battery", "ok");
     for (const key of [...S.exported]) if (key.startsWith(S.uid)) S.exported.delete(key);
+    for (const key of [...S.partial.keys()]) if (key.startsWith(S.uid)) S.partial.delete(key);
   }
   await readFlashInfo();
+}
+
+async function doTrigger() {
+  const { h } = await request(CMD_TRIGGER, 0, 0, 0, 0, 5000);
+  if (h.status === 0) say("recording started (120 s; the board says busy until it's done)", "ok");
+  else say("record: " + (MB_STATUS[h.status] || h.status), "bad");
+}
+
+async function doRename(uidAtConfirm, name) {
+  const st = await readStatus(), uid = await readUid();
+  if (uid !== uidAtConfirm || st.state !== BENCH) { say("rename cancelled: not the same board in BENCH", "bad"); return; }
+  if (S.mbAddr === null) await locate();
+  const b = new Uint8Array(16);
+  for (let i = 0; i < name.length; i++) b[i] = name.charCodeAt(i);
+  for (let i = 0; i < 16; i += 4) await wr(S.mbAddr + HDR + i, u32(b, i));          // the name goes in the window
+  const back = await rd(S.mbAddr + HDR, 16);
+  if (!same(back, b)) { say("rename: the name didn't write to the board's RAM cleanly (wiring?); try again", "bad"); return; }
+  const { h } = await request(CMD_SET_NAME, 0, 0, NAME_KEY, 0, 5000);
+  if (h.status === 0) say("named " + name, "ok");
+  else say("rename: " + (h.status === 1 ? "this firmware can't store a name (v4 needed)" : MB_STATUS[h.status] || h.status), "bad");
+}
+
+// axis setup: stand the rocket (board in its sled) nose-up and still; the axis reading about +1 g or -1 g is the
+// rocket's long axis. Same rule as tinyfc.py; kept in this browser (it's the sled's mounting, not the board's).
+const AXES_KEY = "tinyfc-axes";
+function axes() { try { return JSON.parse(localStorage.getItem(AXES_KEY)).axes; } catch (_) { return ["+y", "-z", "-x"]; } }
+async function doAxes() {
+  const st = await readStatus(), a = [st.acc_x, st.acc_y, st.acc_z];
+  const k = [0, 1, 2].reduce((m, i) => Math.abs(a[i]) > Math.abs(a[m]) ? i : m, 0);
+  const others = [0, 1, 2].filter(i => i !== k).map(i => Math.abs(a[i]));
+  if (Math.abs(a[k]) < 850 || Math.abs(a[k]) > 1150 || Math.max(...others) > 350) {
+    say("axis setup: not clearly one axis up (x " + a[0] + ", y " + a[1] + ", z " + a[2] + " mg); stand it straighter", "warn");
+    return;
+  }
+  const n = "xyz", sg = a[k] > 0 ? "+" : "-";
+  const ax = ["+" + n[(k + 1) % 3], sg + n[(k + 2) % 3], sg + n[k]];
+  localStorage.setItem(AXES_KEY, JSON.stringify({ axes: ax, measured_mg: a, date: timestamp().slice(0, 8) }));
+  say("axes saved: rocket x, y, z = chip " + ax.join(", ") + " (measured " + a.join(" ") + " mg)", "ok");
+}
+// one chip-axis reading in rocket axes ("-x" -> minus the chip x value)
+function rocketAxis(st, spec, kind) {
+  const v = st[kind + "_" + spec[1]];
+  return spec[0] === "-" ? -v : v;
 }
 
 // ---- connection loop: one loop does everything, so USB transfers never interleave
@@ -266,13 +343,14 @@ async function mainLoop() {
         S.volts = await S.link.targetVolts();
         await S.link.connect(S.khz);
         const uid = await readUid();
-        if (uid !== S.uid) { S.flash = null; S.lastFlashState = null; S.logAddr = S.mbAddr = null; S.seq = 0; }
+        if (uid !== S.uid) { S.flash = null; S.lastFlashState = null; S.logAddr = S.mbAddr = null; S.seq = 0; S.zeroAlt = null; }
         S.uid = uid;
-        say("connected: " + (BOARDS[uid] || "unnamed board") + " (ID " + uid + ")", "ok");
+        say("connected: board ID " + uid, "ok");
       }
       if (jobs.length) {
         const [name, fn] = jobs.shift();
         S.busy = name; S.progress = ""; render();
+        S.queued = null;
         try { await fn(); }
         catch (e) { say(name + " failed: " + e.message, "bad"); if (name === "export") say("press Export again: it resumes where it stopped", "warn"); }
         S.busy = null; S.progress = ""; S.lastFlashState = null;
@@ -293,14 +371,17 @@ async function mainLoop() {
 }
 
 async function useDevice(dev) {
-  if (S.link) return;
+  if (S.link || S.opening) return;                 // one loop only: a second one would interleave USB transfers
+  S.opening = true;
   const link = new StLink(dev);
   try { await link.open(); }
   catch (e) {
+    S.opening = false;
     say("could not open the ST-Link: " + e.message + (e.name === "SecurityError" || e.name === "NetworkError" ?
       " (is Mission Control or CubeProgrammer using it?)" : ""), "bad");
     return;
   }
+  S.opening = false;
   S.link = link; S.khz = SPEEDS[0]; S.uid = null;
   say("ST-Link found: " + link.version);
   render();
@@ -309,7 +390,8 @@ async function useDevice(dev) {
 
 function dropDevice(why) {
   if (!S.link) return;
-  S.link = null; S.st = null; S.uid = null; S.flash = null; S.busy = null; S.confirm = null; jobs = [];
+  S.link = null; S.st = null; S.uid = null; S.flash = null; S.busy = null; S.confirm = null; S.renaming = false; jobs = [];
+  S.queued = null;
   S.wantDisconnect = false; S.error = "";
   say(why || "ST-Link unplugged");
   render();
@@ -339,9 +421,11 @@ function say(msg, cls) {
 function row(label, value, cls) { return "<div class='row'><span>" + label + "</span><span class='" + (cls || "") + "'>" + value + "</span></div>"; }
 function esc(s) { return String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]); }
 
-function showSummary(slot, sum) {
+function showSummary(slot, sum, fileName) {
   const d = document.createElement("div"); d.className = "card";
-  d.innerHTML = "<div class='label'>Slot " + slot + (sum.bench ? " (bench recording)" : "") + "</div><pre>" + esc(sum.lines.join("\n")) + "</pre>";
+  d.innerHTML = "<div class='label'>Slot " + slot + (sum.bench ? " (bench recording)" : "") + "</div><pre>" + esc(sum.lines.join("\n")) +
+    "</pre><button class='plain'>Save summary</button>";
+  d.querySelector("button").onclick = () => saveFile(fileName, sum.text.replace(/\n/g, "\r\n"), "text/plain");
   $("summaries").prepend(d);
   $("sumHead").hidden = false;
 }
@@ -350,7 +434,7 @@ function render() {
   const st = S.st, linked = !!S.link;
   $("connect").hidden = linked;
   $("board").hidden = !linked;
-  $("name").textContent = !S.uid ? "No board found" : (BOARDS[S.uid] || "Unnamed board");
+  $("name").textContent = !S.uid ? "No board found" : (boardName() || "Unnamed board");
   $("uid").textContent = S.uid ? "ID " + S.uid : linked ? S.link.version : "";
   $("err").textContent = S.error ? S.error : "";
   let h = "";
@@ -360,7 +444,10 @@ function render() {
     if (STATE_HELP[st.state]) h += "<div class='help'>" + STATE_HELP[st.state] + "</div>";
     if (st.fault) h += row("Fault " + st.fault, FAULTS[st.fault] || "?", "bad");
     h += row("Power at start", (st.batt_mv_boot / 1000).toFixed(2) + " V " + (st.batt_mv_boot >= 4600 ? "(USB)" : "(battery)"));
-    h += row("Recordings", st.recordings + " since power-up");
+    h += row("Recordings", st.recordings + " since power-up" + (v4() && st.false_starts ? ", " + st.false_starts + " false start" +
+      (st.false_starts > 1 ? "s" : "") + " erased" : "") + (v4() && st.stop_reason ? "; last ended: " + (STOP_REASONS[st.stop_reason] || st.stop_reason) : ""));
+    if (v4() && (st.reset_flags >>> 29) & 1) h += row("Last reset", "watchdog", "warn");
+    if (v4() && (st.spi_timeouts || st.adc_timeouts)) h += row("Bus timeouts", "SPI " + st.spi_timeouts + ", ADC " + st.adc_timeouts, "warn");
     h += row("Firmware", st.fw_size ? "v" + st.fw_version + "  " + hex8(st.fw_crc) : "old build", st.fw_size ? "" : "warn");
     if (S.flash) {
       const idOk = S.flash.id === 0xC84016, wpOk = (S.flash.sr & 0x427D) === 0;
@@ -372,9 +459,33 @@ function render() {
     }
   }
   $("status").innerHTML = h || "<div class='muted'>-</div>";
-  const ready = !!(st && MAILBOX_STATES.includes(st.state) && !S.busy && !S.confirm);
+  // live readings (rocket axes from the axis setup)
+  let lv = "";
+  if (st && LIVE_STATES.includes(st.state) && st.p_raw > 0) {
+    const ax = axes(), acc = ax.map(sp => rocketAxis(st, sp, "acc")), gy = ax.map(sp => rocketAxis(st, sp, "gyro"));
+    const mag = Math.hypot(st.acc_x, st.acc_y, st.acc_z);
+    const p = st.p_raw / 64, alt = 44330.77 * (1 - Math.pow(p / 101325, 0.190263));
+    if (S.zeroAlt === null) S.zeroAlt = alt;
+    lv += row("Acceleration", "axial " + (acc[2] / 1000).toFixed(2) + " g, |a| " + (mag / 1000).toFixed(2) + " g");
+    lv += row("Rocket x y z", acc.map(v => (v / 1000).toFixed(3)).join("  ") + " g");
+    lv += row("Rotation x y z", gy.map(v => (v / 1000).toFixed(2)).join("  ") + " dps");
+    lv += row("Pressure", (p / 100).toFixed(2) + " hPa");
+    lv += row("Altitude", (alt - S.zeroAlt).toFixed(2) + " m from zero (" + alt.toFixed(1) + " m pressure altitude)");
+    lv += row("Temperature", (st.t_raw / 65536).toFixed(2) + " \u00B0C");
+    lv += row("Supply now", (st.batt_mv_now / 1000).toFixed(2) + " V");
+    lv += "<div class='help'>Axes: rocket x, y, z = chip " + ax.join(", ") + " (Axis setup changes it)</div>";
+  }
+  $("live").innerHTML = lv;
+  $("liveBox").hidden = !lv;
+  const ready = !!(st && MAILBOX_STATES.includes(st.state) && !S.busy && !S.queued && !S.confirm && !S.renaming);
+  const blank = !!(S.flash && S.flash.slots.length && S.flash.slots.some(u => !u));
   $("export").disabled = !ready;
   $("erase").disabled = !(ready && st.state === BENCH);
+  $("record").disabled = !(ready && st.state === BENCH && blank);
+  $("axesBtn").disabled = !(ready && [ARMED, FULL, BENCH].includes(st.state));
+  $("rename").disabled = !(ready && st.state === BENCH && v4());
+  $("rename").title = v4() ? "" : "needs firmware v4";
+  $("renameForm").hidden = !S.renaming;
   $("actions").hidden = !linked;
   $("disconnect").disabled = !!(S.busy || S.wantDisconnect);
   $("disconnect").textContent = S.wantDisconnect ? "Disconnecting..." : "Disconnect";
@@ -393,11 +504,25 @@ $("connect").onclick = async () => {
   catch (e) { if (e.name !== "NotFoundError") say(e.message, "bad"); }
 };
 $("disconnect").onclick = () => { if (S.link) { S.wantDisconnect = true; jobs = []; S.confirm = null; render(); } };
-$("export").onclick = () => { jobs.push(["export", doExport]); render(); };
+function queue(name, fn) { if (S.queued || S.busy) return; S.queued = name; jobs.push([name, fn]); render(); }
+$("export").onclick = () => queue("export", doExport);
+$("record").onclick = () => queue("record", doTrigger);
+$("axesBtn").onclick = () => queue("axis setup", doAxes);
+$("zero").onclick = () => { S.zeroAlt = null; render(); };
+$("rename").onclick = () => { S.renaming = true; $("renameInput").value = boardName() || ""; render(); $("renameInput").focus(); };
+$("renameCancel").onclick = () => { S.renaming = false; render(); };
+$("renameGo").onclick = () => {
+  const n = $("renameInput").value.trim();
+  if (!/^[ -~]{1,16}$/.test(n)) { say("names are 1 to 16 plain characters (letters, digits, spaces, punctuation)", "warn"); return; }
+  S.renaming = false;
+  const uid = S.uid;
+  queue("rename", () => doRename(uid, n));
+};
 $("erase").onclick = () => {
   const unsaved = (S.flash ? S.flash.slots : []).map((u, k) => u && !S.exported.has(S.uid + "/" + k) ? k + 1 : 0).filter(Boolean);
-  S.confirm = { uid: S.uid, text: "Erase the <b>whole flash</b> on " + esc(BOARDS[S.uid] || "this board") + "?" +
-    (unsaved.length ? " <span class='bad'>Slot " + unsaved.join(" and ") + " holds data you haven't exported!</span>" : "") +
+  S.confirm = { uid: S.uid, text: "Erase the <b>whole flash</b> on " + esc(boardName() || "this board") + "?" +
+    (unsaved.length ? " <span class='bad'>Slot " + unsaved.join(" and ") + " holds data you haven't exported!</span>" :
+      " Check the exported .bin is in your Downloads first.") +
     " Type ERASE to confirm." };
   $("confirmInput").value = "";
   render();
@@ -407,8 +532,7 @@ $("confirmGo").onclick = () => {
   if (!S.confirm) return;
   if ($("confirmInput").value.trim() !== "ERASE") { say("erase not started: type ERASE exactly", "warn"); return; }
   const uid = S.confirm.uid; S.confirm = null;
-  jobs.push(["erase", () => doErase(uid)]);
-  render();
+  queue("erase", () => doErase(uid));
 };
 $("confirmCancel").onclick = () => { S.confirm = null; say("erase cancelled"); render(); };
 
