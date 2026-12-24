@@ -81,7 +81,24 @@
       f.pages.push(r.hdr);
       for (const x of r.recs) f.records.push(x);
     }
+    for (const f of flights.values()) f.records = continuousTimes(f.records);
     return { flights, problems };
+  }
+
+  // One time line in record order (see continuous_times() in decode_log.py): the 32-bit microsecond counter is
+  // unwrapped once for all records together, and after a reset in flight (event 4, RESUMED: the counter restarted)
+  // the times carry on from the last time before it.
+  const EV_RESUMED = 4;
+  function continuousTimes(recs) {
+    let hi = 0, prev = null, offset = 0, last = 0;
+    return recs.map(r => {
+      const t = r[1];
+      if (r[0] === "event" && r[2] === EV_RESUMED) { offset = last; hi = 0; prev = null; }
+      if (prev !== null && t < prev && prev - t > 0x80000000) hi += 2 ** 32;
+      prev = t;
+      last = offset + hi + t;
+      const c = r.slice(); c[1] = last; return c;
+    });
   }
 
   function unwrap() {            // 32-bit microsecond counter -> seconds, unwrapped
@@ -188,7 +205,12 @@
 
   function flightSummary(f, boardName) {
     const n = flightNumbers(f), problems = logOk(f), h = f.header || {}, L = [];
-    if (n) {
+    const bench = f.records.some(r => r[0] === "event" && r[2] === 3);
+    const resets = f.records.filter(r => r[0] === "event" && r[2] === EV_RESUMED).map(r => r[1]);
+    if (bench) {
+      L.push("Bench recording (started from the PC), " + fx((f.records[f.records.length - 1][1] - f.records[0][1]) / 1e6, 0) + " s");
+      if (n && n.batt) L.push("Battery     " + fx(n.batt[0], 2) + "-" + fx(n.batt[1], 2) + " V");
+    } else if (n) {
       L.push("Apogee      " + fx(n.apogee, 1) + " m at T+" + fx(n.t_apogee, 1) + " s");
       let acc = fx(n.boost_g, 1) + " g during boost";
       if (n.eject_g) acc += ", " + (n.clipped ? ">" : "") + fx(n.eject_g, 0) + " g at ejection (T+" + fx(n.t_eject, 1) + " s)" +
@@ -199,6 +221,12 @@
       L.push("Max spin    " + fx(n.spin, 0) + " deg/s");
       if (n.batt) L.push("Battery     " + fx(n.batt[0], 2) + "-" + fx(n.batt[1], 2) + " V");
     } else L.push("No trigger in this recording.");
+    if (resets.length) {
+      const tr = f.records.find(r => r[0] === "event" && (r[2] === 1 || r[2] === 3));
+      const t0 = tr ? tr[1] : resets[0];
+      L.push("Reset       the board reset " + resets.length + " time" + (resets.length > 1 ? "s" : "") + " during the recording (at T+" +
+             resets.map(t => fx((t - t0) / 1e6, 1)).join(", ") + " s) and carried on; under 1 s missing each time");
+    }
     L.push("Log         " + (problems.length ? problems.join("; ") : "OK") + " (" + f.pages.length + " pages)");
     L.push("Board       " + (boardName || "unnamed") + (h.uid ? " (ID " + h.uid + ")" : "") + ", firmware v" +
            (h.fw_version !== undefined ? h.fw_version : "?"));

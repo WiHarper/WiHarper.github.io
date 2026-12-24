@@ -58,7 +58,7 @@ const BOARDS = {
   "006C0041-53465006-20353446": "Challenger", "003B003F-53465006-20353446": "Antares",
   "00490040-53465006-20353446": "Falcon", "007E0041-53465006-20353446": "Orion",
 };
-const SPEEDS = [950, 480, 240, 125];  // SWD kHz; steps down after repeated bad blocks
+const SPEEDS = [4000, 1800, 950, 480, 240, 125];  // SWD kHz; starts at 4 MHz, steps down after repeated bad blocks
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
