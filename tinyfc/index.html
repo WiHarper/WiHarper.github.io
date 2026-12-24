@@ -1,112 +1,25 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#212529">
-<title>TinyFC Mission Control</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="vendor/fonts.css">
-<link rel="stylesheet" href="style.css">
-<!--
-  TinyFC Mission Control: status, live readings and attitude, export, erase, bench recordings, axis setup and the
-  board's name, for a TinyFC Rev A flight logger through an ST-Link, using WebUSB (Chrome on Android or a desktop).
-  Layout and colours follow Burnout. three.js (MIT), Geist Mono and Roboto (OFL) are in vendor/, so it works offline.
--->
-<script src="theme.js"></script>
+<title>TinyFC Mission Control has moved</title>
+<link rel="canonical" href="https://missioncontrol.wilsonharper.net/">
+<style>body { font: 16px Roboto, system-ui, sans-serif; background: #1c1c1d; color: #e8e8e8; margin: 0; padding: 15vh 24px; text-align: center; } a { color: #4cb6d6; }</style>
 </head>
 <body>
-<div id="app">
-  <div id="main">
-    <section id="stage">
-      <canvas id="c3d"></canvas>
-
-      <div class="ov" id="ovTop">
-        <div id="who">
-          <div id="name">TinyFC Mission Control</div>
-          <div id="sub"><span id="state" hidden></span><span id="uid">Connect an ST-Link with a TinyFC on it</span></div>
-        </div>
-        <div id="att">
-          <div><span class="lab">Tilt </span><span class="big" id="tilt">–</span></div>
-          <div><span class="lab">Roll </span><span class="big" id="roll">–</span></div>
-          <div id="viewBar">
-            <button class="quiet" id="resetHeading" title="Set the roll angle to 0 here (nothing on board corrects heading, so it slowly drifts)">Reset roll</button>
-            <div class="seg"><button id="vRocket" class="on">Rocket</button><button id="vBoard">Board</button></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="ov" id="strip">
-        <div class="cell"><div class="lab">Altitude</div><div class="val" id="rAlt">–</div><div class="bar"><i id="bAlt"></i></div></div>
-        <div class="cell"><div class="lab">Axial accel</div><div class="val" id="rAx">–</div><div class="bar"><i id="bAx"></i></div></div>
-        <div class="cell"><div class="lab">Rotation</div><div class="val" id="rRot">–</div><div class="bar"><i id="bRot"></i></div></div>
-        <div class="cell"><div class="lab">Pressure</div><div class="val" id="rP">–</div><div class="bar"><i id="bP"></i></div></div>
-        <div class="cell"><div class="lab">Temperature</div><div class="val" id="rT">–</div><div class="bar"><i id="bT"></i></div></div>
-        <div class="cell"><div class="lab">Supply</div><div class="val" id="rV">–</div><div class="bar"><i id="bV"></i></div></div>
-      </div>
-    </section>
-
-    <aside id="side">
-      <h2>Board</h2>
-      <div id="status"><div class="help">No board connected. Plug the ST-Link into this computer or phone (USB OTG), wire it to the board's SWD pads, and press Connect.</div></div>
-      <div id="err"></div>
-      <section id="flashBox" hidden><h2>Flash</h2><div id="flash"></div></section>
-      <section id="sumBox" hidden><h2>Exported</h2><div id="summaries"></div></section>
-      <section id="logBox" hidden><h2>Activity</h2><div id="log"></div></section>
-    </aside>
-  </div>
-
-  <div id="controls">
-    <div class="group">
-      <button id="connect" class="primary">Connect</button>
-      <button id="export" class="primary" hidden>Export</button>
-    </div>
-    <div class="sep"></div>
-    <div class="group">
-      <button id="record" title="Bench mode, blank flash: a 120 s full-rate recording">Record 120 s</button>
-      <button id="axesBtn" title="Stand the rocket nose-up and still first">Axis setup</button>
-      <button id="zero" title="Altitude reads 0 from here">Zero altitude</button>
-      <button id="rename">Rename</button>
-      <button id="erase" class="danger">Erase</button>
-    </div>
-    <div id="progress"></div>
-    <div class="group">
-      <button class="quiet ico" id="theme" title="Light or dark">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
-      </button>
-      <button class="quiet" id="disconnect" hidden>Disconnect</button>
-    </div>
-  </div>
-</div>
-
-<div class="panel" id="confirm" hidden>
-  <h3>Erase the flash</h3>
-  <p id="confirmText"></p>
-  <div class="prow">
-    <input type="text" id="confirmInput" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="type ERASE">
-    <button id="confirmGo" class="danger">Erase</button>
-    <button id="confirmCancel" class="quiet">Cancel</button>
-  </div>
-</div>
-
-<div class="panel" id="renameForm" hidden>
-  <h3>Name this board</h3>
-  <p class="help">Kept on the board itself (firmware v4), so every phone and computer shows it. Up to 16 characters.</p>
-  <div class="prow">
-    <input type="text" id="renameInput" maxlength="16" autocomplete="off" spellcheck="false">
-    <button id="renameGo" class="primary">Save</button>
-    <button id="renameCancel" class="quiet">Cancel</button>
-  </div>
-</div>
-
-<script src="vendor/three.js"></script>
-<script src="stlink.js"></script>
-<script src="decode.js"></script>
-<script src="attitude.js"></script>
-<script src="view3d.js"></script>
-<script src="app.js"></script>
+<p>TinyFC Mission Control is now at <a href="https://missioncontrol.wilsonharper.net/">missioncontrol.wilsonharper.net</a>.</p>
+<p>If you installed it from here, install it again from there.</p>
+<script>
+// remove the app installed from here (its service worker and cache), then go to the new address
+(async () => {
+  try {
+    if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) if (r.scope.includes("/tinyfc/")) await r.unregister();
+    if (window.caches) for (const k of await caches.keys()) if (k.startsWith("tinyfc-")) await caches.delete(k);
+  } catch (_) {}
+  location.replace("https://missioncontrol.wilsonharper.net/");
+})();
+</script>
 </body>
 </html>
