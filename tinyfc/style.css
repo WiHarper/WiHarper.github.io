@@ -1,0 +1,127 @@
+/* TinyFC Mission Control. Colours and controls from Burnout (rocket-data-visualizer), which takes them from
+   wilsonharper.net: dark is the site's theme, light its counterpart. */
+:root, [data-theme=dark] {
+  color-scheme: dark;
+  --page: #1c1c1d; --card: #212529; --raised: #2c3237; --raised2: #343b41; --line: #424246;
+  --text: #e8e8e8; --strong: #ffffff; --soft: #bdbdbd; --muted: #9c9c9c;
+  --accent: #2698ba; --accent2: #2fa9cd; --accent-text: #4cb6d6; --on-accent: #ffffff;
+  --shadow: 0 8px 30px rgba(0, 0, 0, 0.5); --ok: #3ccf6b; --warn: #f29105; --bad: #ff6b78;
+  --ov: 28, 28, 29; --ov-text: #f2f2f2; --ov-soft: #bdbdbd; --ov-muted: #9c9c9c; --ov-btn: rgba(44, 50, 55, 0.85); --ov-line: #50555a; --ov-rule: rgba(255, 255, 255, 0.12);
+}
+[data-theme=light] {
+  color-scheme: light;
+  --page: #f1f2f3; --card: #ffffff; --raised: #eef0f2; --raised2: #e3e6e9; --line: #d5d8dc;
+  --text: #1b1d20; --strong: #000000; --soft: #454a50; --muted: #5c6166;
+  --accent: #2698ba; --accent2: #1f86a5; --accent-text: #19708a; --on-accent: #ffffff;
+  --shadow: 0 8px 30px rgba(0, 0, 0, 0.14); --ok: #00873a; --warn: #b26b00; --bad: #c62828;
+  --ov: 241, 242, 243; --ov-text: #1b1d20; --ov-soft: #454a50; --ov-muted: #5c6166; --ov-btn: rgba(255, 255, 255, 0.9); --ov-line: #c4c8cd; --ov-rule: rgba(0, 0, 0, 0.12);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--page); color: var(--text); font: 13px Roboto, "Segoe UI", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+
+button { background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; font: inherit; cursor: pointer; white-space: nowrap; }
+button:hover:not(:disabled) { border-color: var(--accent); color: var(--strong); }
+button:disabled { opacity: 0.4; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
+button.primary:hover:not(:disabled) { background: var(--accent2); border-color: var(--accent2); color: var(--on-accent); }
+button.quiet { background: transparent; border-color: transparent; color: var(--soft); }
+button.quiet:hover:not(:disabled) { background: var(--raised); border-color: var(--line); color: var(--strong); }
+button.danger { color: var(--bad); }
+button.danger:hover:not(:disabled) { border-color: var(--bad); color: var(--bad); }
+input[type=text] { font: 14px "Geist Mono", ui-monospace, monospace; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--page); color: var(--text); }
+
+/* one full-window app: the 3D stage and the side column above one control bar */
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow-x: hidden; }
+#main { flex: 1; min-height: 0; display: flex; }
+#stage { position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--page); }
+#c3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+#c3d:active { cursor: grabbing; }
+
+/* overlay on the 3D view, fading into the scene like Burnout's HUD */
+.ov { position: absolute; left: 0; right: 0; color: var(--ov-text); pointer-events: none; z-index: 2; }
+.ov button { pointer-events: auto; }
+#ovTop { top: 0; padding: 14px 16px 34px; display: flex; gap: 16px; align-items: flex-start;
+  background: linear-gradient(rgba(var(--ov), 0.85), rgba(var(--ov), 0.4) 60%, rgba(var(--ov), 0)); }
+#who { min-width: 0; flex: 1; }
+#name { font: 600 22px "Geist Mono", ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sub { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--ov-soft); flex-wrap: wrap; }
+#state { font: 600 11px Roboto, system-ui, sans-serif; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 3px; background: #343b41; color: #f2f2f2; }
+#state.ok { background: #1f6b3f; } #state.rec { background: #b71c1c; } #state.bad { background: #8a1c1c; } #state.wait { background: #2698ba; }
+#uid { font-family: "Geist Mono", ui-monospace, monospace; color: var(--ov-muted); }
+#att { text-align: right; flex: none; }
+#att .big { font: 600 24px "Geist Mono", ui-monospace, monospace; line-height: 1.15; }
+#att .lab { font-size: 11px; color: var(--ov-muted); }
+#viewBar { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+
+.seg { display: inline-flex; border: 1px solid var(--ov-line); border-radius: 5px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: var(--ov-btn); color: var(--ov-soft); padding: 4px 10px; }
+.seg button + button { border-left: 1px solid var(--ov-line); }
+.seg button.on { background: var(--accent); color: #fff; }
+.seg button:hover:not(.on) { color: var(--ov-text); }
+.ov button.quiet { color: var(--ov-soft); }
+.ov button.quiet:hover:not(:disabled) { background: var(--ov-btn); border-color: var(--ov-line); color: var(--ov-text); }
+
+
+
+/* readout strip over the bottom of the 3D view: label, value and unit, and a small bar */
+#strip { bottom: 0; display: flex; padding: 40px 8px 12px; background: linear-gradient(rgba(var(--ov), 0), rgba(var(--ov), 0.85) 35%, rgba(var(--ov), 0.95)); }
+.cell { flex: 1; min-width: 0; padding: 0 10px; border-left: 1px solid var(--ov-rule); }
+.cell:first-child { border-left: 0; }
+.cell .lab { font-size: 11px; color: var(--ov-soft); white-space: nowrap; }
+.cell .val { font: 600 22px "Geist Mono", ui-monospace, monospace; white-space: nowrap; margin-top: 2px; }
+.cell .val small { font: 400 12px Roboto, system-ui, sans-serif; color: var(--ov-soft); margin-left: 3px; }
+.cell .bar { position: relative; height: 3px; margin-top: 6px; background: var(--ov-rule); border-radius: 2px; }
+.cell .bar i { position: absolute; top: -2px; width: 3px; height: 7px; border-radius: 1px; background: var(--c, #2698ba); transform: translateX(-50%); }
+
+/* side column: what the board says, the flash, the last export, the activity log */
+#side { width: 340px; flex: none; overflow-y: auto; background: var(--card); border-left: 1px solid var(--line); padding: 4px 16px 16px; }
+#side h2 { font: 500 13px Roboto, system-ui, sans-serif; color: var(--soft); margin: 16px 0 6px; }
+.row { display: flex; justify-content: space-between; gap: 14px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.row > span:first-child { color: var(--muted); white-space: nowrap; }
+.row > span:last-child { text-align: right; overflow-wrap: anywhere; }
+.help { color: var(--muted); font-size: 12px; padding: 3px 0 5px; line-height: 1.4; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .muted { color: var(--muted); }
+pre { font: 12px/1.5 "Geist Mono", ui-monospace, monospace; background: var(--raised); padding: 10px; border-radius: 4px; white-space: pre-wrap; margin: 6px 0; }
+.sum button { margin-bottom: 6px; }
+#log { font: 12px/1.5 "Geist Mono", ui-monospace, monospace; color: var(--soft); }
+#log div { padding: 1px 0; }
+#err { color: var(--bad); margin-top: 10px; }
+
+/* control bar */
+#controls { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 14px; background: var(--card); border-top: 1px solid var(--line); flex: none; }
+#controls .group { display: flex; gap: 6px; align-items: center; }
+#controls .sep { width: 1px; height: 22px; background: var(--line); flex: none; }
+#progress { flex: 1; min-width: 0; font: 12px "Geist Mono", ui-monospace, monospace; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.ico { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 28px; padding: 0; }
+.ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* panels open above the bar, like Burnout's */
+.panel { position: fixed; right: 14px; bottom: 62px; z-index: 10; width: 340px; background: var(--card); color: var(--text);
+  border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; box-shadow: var(--shadow); }
+.panel h3 { font: 500 15px Roboto, system-ui, sans-serif; margin: 0 0 8px; }
+.panel p { margin: 6px 0; line-height: 1.45; }
+.panel .prow { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.panel input[type=text] { flex: 1; min-width: 0; }
+
+/* phone: the 3D view on top, the readouts in it, then the status; the bar sticks to the bottom and scrolls sideways */
+@media (max-width: 820px) {
+  #app { height: auto; min-height: 100vh; }
+  #main { flex-direction: column; }
+  #stage { flex: none; height: 64vh; min-height: 380px; }
+  #side { width: auto; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  #strip { flex-wrap: wrap; row-gap: 8px; padding-top: 30px; }
+  .cell { flex: 1 1 30%; }
+  .cell:nth-child(4) { border-left: 0; }
+  .cell .val { font-size: 18px; }
+  #name { font-size: 18px; }
+  #att .big { font-size: 19px; }
+  #ovTop { flex-direction: column; gap: 6px; }
+  #att { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; text-align: left; width: 100%; }
+  #viewBar { margin: 0 0 0 auto; }
+  #uid { word-break: break-all; }
+  #controls { position: sticky; bottom: 0; overflow-x: auto; z-index: 5; }
+  #progress { display: none; }
+  .panel { left: 10px; right: 10px; width: auto; bottom: 60px; }
+}

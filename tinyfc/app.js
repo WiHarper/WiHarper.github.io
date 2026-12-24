@@ -122,6 +122,17 @@ async function locate() {
   if (S.logAddr === null) throw new Error("board answers, but no TinyFC logger in its RAM (other firmware, or still starting)");
 }
 
+// one read of the status block for the live values only (the event fields keep the last checked values)
+const LIVE_FIELDS = ["acc_x", "acc_y", "acc_z", "gyro_x", "gyro_y", "gyro_z", "p_raw", "t_raw", "batt_mv_now", "live_count"];
+async function readLive() {
+  if (S.logAddr === null || !S.st) return;
+  const b = await rd(S.logAddr, 4 * LOG_FIELDS.length);
+  if (u32(b, 0) !== LOG_MAGIC) return;
+  for (const f of LIVE_FIELDS) S.st[f] = i32(b, 4 * LOG_FIELDS.indexOf(f));
+  feedAttitude();
+  renderLive();
+}
+
 async function readStatus() {
   if (S.logAddr === null) await locate();
   const n = 4 * LOG_FIELDS.length;
@@ -328,6 +339,8 @@ async function doAxes() {
   const ax = ["+" + n[(k + 1) % 3], sg + n[(k + 2) % 3], sg + n[k]];
   localStorage.setItem(AXES_KEY, JSON.stringify({ axes: ax, measured_mg: a, date: timestamp().slice(0, 8) }));
   say("axes saved: rocket x, y, z = chip " + ax.join(", ") + " (measured " + a.join(" ") + " mg)", "ok");
+  if (view) view.setMounting(ax);
+  att.resetHeading(...headingAxes());
 }
 // one chip-axis reading in rocket axes ("-x" -> minus the chip x value)
 function rocketAxis(st, spec, kind) {
@@ -350,7 +363,7 @@ async function mainLoop() {
         S.volts = await S.link.targetVolts();
         await S.link.connect(S.khz);
         const uid = await readUid();
-        if (uid !== S.uid) { S.flash = null; S.lastFlashState = null; S.logAddr = S.mbAddr = null; S.seq = 0; S.zeroAlt = null; }
+        if (uid !== S.uid) { S.flash = null; S.lastFlashState = null; S.logAddr = S.mbAddr = null; S.seq = 0; S.zeroAlt = null; att.reset(); S.lastLive = null; }
         S.uid = uid;
         say("connected: board ID " + uid, "ok");
       }
@@ -369,8 +382,15 @@ async function mainLoop() {
       S.st = st; S.error = "";
       if (st.state !== S.lastFlashState && MAILBOX_STATES.includes(st.state)) await readFlashInfo();
       S.lastFlashState = st.state;
+      feedAttitude();
       render();
-      await sleep(400);
+      // between full status checks (two reads that must agree), the live values ~20 times a second for the 3D
+      // view: one read each, nothing written. Stops as soon as a job or a disconnect is waiting.
+      const until = Date.now() + 450;
+      while (Date.now() < until && S.link && !jobs.length && !S.wantDisconnect) {
+        await sleep(45);
+        if (LIVE_STATES.includes(S.st.state)) await readLive();
+      }
     } catch (e) {
       if (!S.link) break;
       S.error = e.message; S.st = null; S.link.swd = false; S.logAddr = S.mbAddr = null;
@@ -419,6 +439,26 @@ function saveFile(name, data, type) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+// ---- attitude and the 3D view
+const att = new TinyAttitude.Attitude();
+let view = null;
+try { view = new TinyView.View(document.getElementById("c3d")); view.setMounting(axes()); }
+catch (e) { console.warn("3D view unavailable:", e); }
+// chip-axes vectors of the rocket's nose (rocket z) and side (rocket x), from the mounting
+function chipVec(spec) { const v = [0, 0, 0]; v["xyz".indexOf(spec[1])] = spec[0] === "-" ? -1 : 1; return v; }
+function headingAxes() { const a = axes(); return [chipVec(a[0]), chipVec(a[2])]; }
+function feedAttitude() {
+  const st = S.st;
+  if (!st || !LIVE_STATES.includes(st.state) || st.live_count === S.lastLive) return;
+  const now = performance.now();
+  const dt = S.lastLiveT ? (now - S.lastLiveT) / 1000 : 0;
+  const first = !att.ready;
+  att.update([st.acc_x, st.acc_y, st.acc_z], [st.gyro_x, st.gyro_y, st.gyro_z], dt);
+  if (first && att.ready) att.resetHeading(...headingAxes());
+  S.lastLive = st.live_count; S.lastLiveT = now;
+  if (view && att.ready) view.setAttitude(att.q);
+}
+
 // ---- the page
 const $ = id => document.getElementById(id);
 function say(msg, cls) {
@@ -426,80 +466,115 @@ function say(msg, cls) {
   d.textContent = t.toTimeString().slice(0, 8) + "  " + msg; if (cls) d.className = cls;
   $("log").prepend(d);
   $("logBox").hidden = false;
-  while ($("log").childNodes.length > 60) $("log").lastChild.remove();
+  while ($("log").childNodes.length > 80) $("log").lastChild.remove();
 }
 function row(label, value, cls) { return "<div class='row'><span>" + label + "</span><span class='" + (cls || "") + "'>" + value + "</span></div>"; }
 function esc(s) { return String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]); }
 
 function showSummary(slot, sum, fileName) {
-  const d = document.createElement("div"); d.className = "card";
-  d.innerHTML = "<div class='label'>Slot " + slot + (sum.bench ? " (bench recording)" : "") + "</div><pre>" + esc(sum.lines.join("\n")) +
-    "</pre><button class='plain'>Save summary</button>";
+  const d = document.createElement("div"); d.className = "sum";
+  d.innerHTML = "<div class='help'>" + esc(fileName.replace("_summary.txt", ".bin")) + (sum.bench ? ", bench recording" : "") +
+    "</div><pre>" + esc(sum.lines.join("\n")) + "</pre><button>Save summary</button>";
   d.querySelector("button").onclick = () => saveFile(fileName, sum.text.replace(/\n/g, "\r\n"), "text/plain");
   $("summaries").prepend(d);
-  $("sumHead").hidden = false;
+  $("sumBox").hidden = false;
 }
+
+// one readout cell: value, unit, and the marker's place on its bar (lo..hi)
+function cell(id, text, unit, x, lo, hi, color) {
+  $("r" + id).innerHTML = text + (unit ? "<small>" + unit + "</small>" : "");
+  const m = $("b" + id);
+  if (x === null || !isFinite(x)) { m.hidden = true; return; }
+  m.hidden = false;
+  m.style.left = Math.max(0, Math.min(100, 100 * (x - lo) / (hi - lo))) + "%";
+  m.style.setProperty("--c", color);
+}
+const sgn = (v, d) => (v >= 0 ? "+" : "") + v.toFixed(d);
+
+function renderLive() {
+  const st = S.st, live = !!(st && LIVE_STATES.includes(st.state) && st.p_raw > 0);
+  if (!live) {
+    for (const id of ["Alt", "Ax", "Rot", "P", "T", "V"]) cell(id, "–", "", null);
+    $("tilt").textContent = $("roll").textContent = "–";
+    return;
+  }
+  const ax = axes(), acc = ax.map(sp => rocketAxis(st, sp, "acc"));
+  const p = st.p_raw / 64, alt = 44330.77 * (1 - Math.pow(p / 101325, 0.190263));
+  if (S.zeroAlt === null) S.zeroAlt = alt;
+  const h = alt - S.zeroAlt, axial = acc[2] / 1000;
+  const rot = Math.hypot(st.gyro_x, st.gyro_y, st.gyro_z) / 1000, temp = st.t_raw / 65536, volts = st.batt_mv_now / 1000;
+  cell("Alt", sgn(h, 1), "m", h, -10, 10, "#2698ba");
+  cell("Ax", sgn(axial, 2), "g", axial, -4, 4, "#e8710a");
+  cell("Rot", rot.toFixed(rot < 100 ? 1 : 0), "°/s", rot, 0, 360, "#b45fd1");
+  cell("P", (p / 100).toFixed(1), "hPa", p / 100, 950, 1050, "#2fa9cd");
+  cell("T", temp.toFixed(1), "°C", temp, -10, 50, "#e8a33d");
+  cell("V", volts.toFixed(2), "V", volts, 3.0, 5.2, volts < 3.6 ? "#ff6b78" : "#3ccf6b");
+  if (att.ready) {
+    const [side, nose] = headingAxes(), a = att.angles(nose, side);
+    $("tilt").textContent = a.tilt.toFixed(1) + "°";
+    $("roll").textContent = sgn(a.roll, 0) + "°";
+  }
+}
+
+const STATE_CLASS = { [ARMED]: "wait", [RECORDING]: "rec", [FINISHING]: "rec", [BENCH]: "ok", [FAULT]: "bad" };
 
 function render() {
   const st = S.st, linked = !!S.link;
-  $("connect").hidden = linked;
-  $("board").hidden = !linked;
-  $("name").textContent = !S.uid ? "No board found" : (boardName() || "Unnamed board");
-  $("uid").textContent = S.uid ? "ID " + S.uid : linked ? S.link.version : "";
-  $("err").textContent = S.error ? S.error : "";
+  // overlay: name, state, ID
+  $("name").textContent = !linked ? "TinyFC Mission Control" : !S.uid ? "No board found" : (boardName() || "Unnamed board");
+  $("uid").textContent = S.uid ? "ID " + S.uid : linked ? S.link.version + ": no answer from a board yet" : "Connect an ST-Link with a TinyFC on it";
+  $("state").hidden = !st;
+  if (st) { $("state").textContent = STATE_NAMES[st.state] || st.state; $("state").className = STATE_CLASS[st.state] || ""; }
+  $("err").textContent = S.error || "";
+
+  // side: the board
   let h = "";
   if (st) {
-    const cls = st.state === FAULT ? "bad" : st.state === BENCH ? "ok" : "";
-    h += row("State", STATE_NAMES[st.state] || st.state, cls);
     if (STATE_HELP[st.state]) h += "<div class='help'>" + STATE_HELP[st.state] + "</div>";
     if (st.fault) h += row("Fault " + st.fault, FAULTS[st.fault] || "?", "bad");
     h += row("Power at start", (st.batt_mv_boot / 1000).toFixed(2) + " V " + (st.batt_mv_boot >= 4600 ? "(USB)" : "(battery)"));
-    h += row("Recordings", st.recordings + " since power-up" + (v4() && st.false_starts ? ", " + st.false_starts + " false start" +
-      (st.false_starts > 1 ? "s" : "") + " erased" : "") + (v4() && st.stop_reason ? "; last ended: " + (STOP_REASONS[st.stop_reason] || st.stop_reason) : ""));
+    h += row("Recordings", st.recordings + " since power-up");
+    if (v4() && st.false_starts) h += row("False starts", st.false_starts + " erased", "warn");
+    if (v4() && st.stop_reason) h += row("Last one ended", STOP_REASONS[st.stop_reason] || st.stop_reason);
     if (v4() && (st.reset_flags >>> 29) & 1) h += row("Last reset", "watchdog", "warn");
     if (v4() && (st.spi_timeouts || st.adc_timeouts)) h += row("Bus timeouts", "SPI " + st.spi_timeouts + ", ADC " + st.adc_timeouts, "warn");
-    h += row("Firmware", st.fw_size ? "v" + st.fw_version + "  " + hex8(st.fw_crc) : "old build", st.fw_size ? "" : "warn");
-    if (S.flash) {
-      const idOk = S.flash.id === 0xC84016, wpOk = (S.flash.sr & 0x427D) === 0;
-      h += row("Flash", (idOk ? "GD25Q32E" : S.flash.id.toString(16)) + (wpOk ? ", writable" : ", WRITE-PROTECTED"), idOk && wpOk ? "" : "bad");
-      S.flash.slots.forEach((u, k) => {
-        const done = S.exported.has(S.uid + "/" + k);
-        h += row("Slot " + (k + 1), u ? (done ? "recording, exported" : "recording saved") : "empty", u ? (done ? "ok" : "warn") : "muted");
-      });
-    }
+    h += row("Firmware", st.fw_size ? "v" + st.fw_version + ", " + hex8(st.fw_crc) : "old build", st.fw_size ? "" : "warn");
+    h += row("SWD", S.khz + " kHz" + (S.link ? ", " + esc(S.link.version) : ""));
+    h += row("Mounting", "rocket x, y, z = chip " + axes().join(", "));
+  } else if (linked) h = "<div class='help'>Looking for a TinyFC on the SWD wires...</div>";
+  else h = "<div class='help'>No board connected. Plug the ST-Link into this computer or phone (USB OTG), wire it to the board's SWD pads, and press Connect.</div>";
+  $("status").innerHTML = h;
+  let f = "";
+  if (st && S.flash) {
+    const idOk = S.flash.id === 0xC84016, wpOk = (S.flash.sr & 0x427D) === 0;
+    f += row("Chip", (idOk ? "GD25Q32E, 4 MB" : S.flash.id.toString(16)) + (wpOk ? "" : ", WRITE-PROTECTED"), idOk && wpOk ? "" : "bad");
+    const one = S.flash.slots.length === 1;
+    S.flash.slots.forEach((u, k) => {
+      const done = S.exported.has(S.uid + "/" + k);
+      f += row(one ? "Recording" : "Slot " + (k + 1), u ? (done ? "saved, exported" : "saved, not exported") : "empty", u ? (done ? "ok" : "warn") : "muted");
+    });
   }
-  $("status").innerHTML = h || "<div class='muted'>-</div>";
-  // live readings (rocket axes from the axis setup)
-  let lv = "";
-  if (st && LIVE_STATES.includes(st.state) && st.p_raw > 0) {
-    const ax = axes(), acc = ax.map(sp => rocketAxis(st, sp, "acc")), gy = ax.map(sp => rocketAxis(st, sp, "gyro"));
-    const mag = Math.hypot(st.acc_x, st.acc_y, st.acc_z);
-    const p = st.p_raw / 64, alt = 44330.77 * (1 - Math.pow(p / 101325, 0.190263));
-    if (S.zeroAlt === null) S.zeroAlt = alt;
-    lv += row("Acceleration", "axial " + (acc[2] / 1000).toFixed(2) + " g, |a| " + (mag / 1000).toFixed(2) + " g");
-    lv += row("Rocket x y z", acc.map(v => (v / 1000).toFixed(3)).join("  ") + " g");
-    lv += row("Rotation x y z", gy.map(v => (v / 1000).toFixed(2)).join("  ") + " dps");
-    lv += row("Pressure", (p / 100).toFixed(2) + " hPa");
-    lv += row("Altitude", (alt - S.zeroAlt).toFixed(2) + " m from zero (" + alt.toFixed(1) + " m pressure altitude)");
-    lv += row("Temperature", (st.t_raw / 65536).toFixed(2) + " \u00B0C");
-    lv += row("Supply now", (st.batt_mv_now / 1000).toFixed(2) + " V");
-    lv += "<div class='help'>Axes: rocket x, y, z = chip " + ax.join(", ") + " (Axis setup changes it)</div>";
-  }
-  $("live").innerHTML = lv;
-  $("liveBox").hidden = !lv;
+  $("flash").innerHTML = f;
+  $("flashBox").hidden = !f;
+  renderLive();
+
+  // controls
   const ready = !!(st && MAILBOX_STATES.includes(st.state) && !S.busy && !S.queued && !S.confirm && !S.renaming);
   const blank = !!(S.flash && S.flash.slots.length && S.flash.slots.some(u => !u));
+  $("connect").hidden = linked;
+  $("export").hidden = !linked;
+  $("disconnect").hidden = !linked;
   $("export").disabled = !ready;
   $("erase").disabled = !(ready && st.state === BENCH);
   $("record").disabled = !(ready && st.state === BENCH && blank);
   $("axesBtn").disabled = !(ready && [ARMED, FULL, BENCH].includes(st.state));
+  $("zero").disabled = !(st && LIVE_STATES.includes(st.state));
   $("rename").disabled = !(ready && st.state === BENCH && v4());
-  $("rename").title = v4() ? "" : "needs firmware v4";
+  $("rename").title = v4() ? "Name this board (kept on the board)" : "needs firmware v4";
   $("renameForm").hidden = !S.renaming;
-  $("actions").hidden = !linked;
   $("disconnect").disabled = !!(S.busy || S.wantDisconnect);
   $("disconnect").textContent = S.wantDisconnect ? "Disconnecting..." : "Disconnect";
-  $("progress").textContent = S.busy ? (S.progress || S.busy + "...") : "";
+  $("progress").textContent = S.busy ? (S.progress || S.busy + "...") : S.queued ? S.queued + " next" : "";
   $("confirm").hidden = !S.confirm;
   if (S.confirm) $("confirmText").innerHTML = S.confirm.text;
 }
@@ -518,7 +593,17 @@ function queue(name, fn) { if (S.queued || S.busy) return; S.queued = name; jobs
 $("export").onclick = () => queue("export", doExport);
 $("record").onclick = () => queue("record", doTrigger);
 $("axesBtn").onclick = () => queue("axis setup", doAxes);
-$("zero").onclick = () => { S.zeroAlt = null; render(); };
+$("zero").onclick = () => { S.zeroAlt = null; renderLive(); };
+$("resetHeading").onclick = () => { if (att.ready) { att.resetHeading(...headingAxes()); if (view) view.setAttitude(att.q); renderLive(); } };
+function setView(mode) { if (view) view.setMode(mode); $("vRocket").classList.toggle("on", mode === "rocket"); $("vBoard").classList.toggle("on", mode === "board"); }
+$("vRocket").onclick = () => setView("rocket");
+$("vBoard").onclick = () => setView("board");
+$("theme").onclick = () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem("tinyfc-theme", t);
+  if (view) view.setTheme(t);
+};
 $("rename").onclick = () => { S.renaming = true; $("renameInput").value = boardName() || ""; render(); $("renameInput").focus(); };
 $("renameCancel").onclick = () => { S.renaming = false; render(); };
 $("renameGo").onclick = () => {
@@ -528,12 +613,12 @@ $("renameGo").onclick = () => {
   const uid = S.uid;
   queue("rename", () => doRename(uid, n));
 };
+$("renameInput").onkeydown = e => { if (e.key === "Enter") $("renameGo").click(); if (e.key === "Escape") $("renameCancel").click(); };
 $("erase").onclick = () => {
   const unsaved = (S.flash ? S.flash.slots : []).map((u, k) => u && !S.exported.has(S.uid + "/" + k) ? k + 1 : 0).filter(Boolean);
-  S.confirm = { uid: S.uid, text: "Erase the <b>whole flash</b> on " + esc(boardName() || "this board") + "?" +
-    (unsaved.length ? " <span class='bad'>Slot " + unsaved.join(" and ") + " holds data you haven't exported!</span>" :
-      " Check the exported .bin is in your Downloads first.") +
-    " Type ERASE to confirm." };
+  S.confirm = { uid: S.uid, text: "Everything on " + esc(boardName() || "this board") + "'s flash will be gone. " +
+    (unsaved.length ? "<span class='bad'>" + (S.flash.slots.length === 1 ? "The recording" : "Slot " + unsaved.join(" and ")) +
+      " hasn't been exported.</span>" : "Check the exported .bin is in your Downloads first.") + " Type ERASE to go ahead." };
   $("confirmInput").value = "";
   render();
   $("confirmInput").focus();
@@ -545,6 +630,8 @@ $("confirmGo").onclick = () => {
   queue("erase", () => doErase(uid));
 };
 $("confirmCancel").onclick = () => { S.confirm = null; say("erase cancelled"); render(); };
+$("confirmInput").onkeydown = e => { if (e.key === "Enter") $("confirmGo").click(); if (e.key === "Escape") $("confirmCancel").click(); };
+if (view) view.setTheme(document.documentElement.dataset.theme);
 
 if (!navigator.usb) say("This browser has no WebUSB. Use Chrome on Android or a desktop.", "bad");
 else {

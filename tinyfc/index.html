@@ -1,117 +1,112 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1c1c1d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#212529">
 <title>TinyFC Mission Control</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100;400;600&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fonts.css">
+<link rel="stylesheet" href="style.css">
 <!--
-  TinyFC Mission Control for the web: status, live readings, export, erase, bench recordings, axis setup and the
+  TinyFC Mission Control: status, live readings and attitude, export, erase, bench recordings, axis setup and the
   board's name, for a TinyFC Rev A flight logger through an ST-Link, using WebUSB (Chrome on Android or a desktop).
+  Layout and colours follow Burnout. three.js (MIT), Geist Mono and Roboto (OFL) are in vendor/, so it works offline.
 -->
-<style>
-  :root {
-    --bg: #fff; --text: #000; --muted: #747373; --theme: #0076df; --divider: rgba(0, 0, 0, .1);
-    --card: #fff; --code-bg: rgba(181, 9, 172, .05);
-    --ok: #00ab37; --warn: #c77700; --bad: #b71c1c;
-    --mono: "Geist Mono", ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #1c1c1d; --text: #e2e2e2; --muted: #828282; --theme: #2698ba; --divider: rgba(255, 255, 255, .1);
-            --card: #232325; --code-bg: #2c3237; --ok: #3ccf6b; --warn: #f29105; --bad: #ff6b6b; }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 300 16px/1.6 Roboto, sans-serif; }
-  main { max-width: 930px; margin: 0 auto; padding: 0 20px 40px; }
-  h1, h2 { font-family: var(--mono); font-weight: 600; margin: 0; }
-  h1 { font-size: 34px; margin: 36px 0 20px; }
-  h2 { font-size: 20px; margin: 34px 0 10px; padding-bottom: 6px; border-bottom: .8px solid var(--divider); }
-  a { color: var(--theme); }
-  button { font: 500 15px Roboto, sans-serif; padding: 10px 20px; border-radius: 4px; cursor: pointer;
-           border: 1px solid var(--theme); background: var(--theme); color: #fff; }
-  button.plain { background: transparent; color: var(--theme); }
-  button.danger { background: transparent; color: var(--bad); border-color: var(--bad); }
-  button:disabled { opacity: .4; cursor: default; }
-  .name { font-family: var(--mono); font-size: 24px; font-weight: 600; }
-  .id { font-family: var(--mono); color: var(--muted); font-size: 14px; word-break: break-all; }
-  .err { color: var(--bad); margin-top: 6px; }
-  .row { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; border-bottom: .8px solid var(--divider); }
-  .row span:first-child { color: var(--muted); }
-  .row span:last-child { text-align: right; }
-  .help { color: var(--muted); font-size: 14px; padding: 2px 0 6px; }
-  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
-  #progress { font-family: var(--mono); font-size: 14px; margin-top: 12px; min-height: 1.4em; }
-  #confirm { margin-top: 16px; padding: 14px 16px; border-radius: 4px; background: var(--card);
-             box-shadow: 0 2px 5px rgba(0, 0, 0, .16), 0 2px 10px rgba(0, 0, 0, .12); }
-  .inline { margin-top: 14px; }
-  .inline input, #confirm input { font: 16px var(--mono); padding: 8px; width: 9em; margin: 10px 10px 0 0; border: 1px solid var(--divider);
-                   border-radius: 4px; background: var(--bg); color: var(--text); }
-  .card { margin-top: 14px; }
-  .card .label { font-family: var(--mono); font-weight: 600; }
-  pre { font: 13px/1.5 var(--mono); background: var(--code-bg); padding: 12px; border-radius: 4px; white-space: pre-wrap; margin: 6px 0 0; }
-  #log { font: 13px/1.5 var(--mono); color: var(--muted); max-height: 260px; overflow-y: auto; }
-  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .muted { color: var(--muted); }
-  [hidden] { display: none !important; }
-  @media (max-width: 500px) { h1 { font-size: 26px; margin-top: 24px; } }
-</style>
+<script src="theme.js"></script>
 </head>
 <body>
-<main>
-  <h1>TinyFC Mission Control</h1>
-  <button id="connect">Connect ST-Link</button>
+<div id="app">
+  <div id="main">
+    <section id="stage">
+      <canvas id="c3d"></canvas>
 
-  <section id="board" hidden>
-  <h2>Board</h2>
-  <div class="name" id="name">No ST-Link</div>
-  <div class="id" id="uid"></div>
-  <div class="err" id="err"></div>
-  <div id="status"></div>
-  <div class="actions" id="actions" hidden>
-    <button id="export">Export recordings</button>
-    <button id="record" class="plain" title="bench mode, blank flash: a 120 s full-rate recording">Record 120 s</button>
-    <button id="axesBtn" class="plain" title="stand the rocket nose-up and still first">Axis setup</button>
-    <button id="rename" class="plain">Rename</button>
-    <button id="erase" class="danger">Erase flash</button>
-    <button id="disconnect" class="plain">Disconnect</button>
+      <div class="ov" id="ovTop">
+        <div id="who">
+          <div id="name">TinyFC Mission Control</div>
+          <div id="sub"><span id="state" hidden></span><span id="uid">Connect an ST-Link with a TinyFC on it</span></div>
+        </div>
+        <div id="att">
+          <div><span class="lab">Tilt </span><span class="big" id="tilt">–</span></div>
+          <div><span class="lab">Roll </span><span class="big" id="roll">–</span></div>
+          <div id="viewBar">
+            <button class="quiet" id="resetHeading" title="Set the roll angle to 0 here (nothing on board corrects heading, so it slowly drifts)">Reset roll</button>
+            <div class="seg"><button id="vRocket" class="on">Rocket</button><button id="vBoard">Board</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ov" id="strip">
+        <div class="cell"><div class="lab">Altitude</div><div class="val" id="rAlt">–</div><div class="bar"><i id="bAlt"></i></div></div>
+        <div class="cell"><div class="lab">Axial accel</div><div class="val" id="rAx">–</div><div class="bar"><i id="bAx"></i></div></div>
+        <div class="cell"><div class="lab">Rotation</div><div class="val" id="rRot">–</div><div class="bar"><i id="bRot"></i></div></div>
+        <div class="cell"><div class="lab">Pressure</div><div class="val" id="rP">–</div><div class="bar"><i id="bP"></i></div></div>
+        <div class="cell"><div class="lab">Temperature</div><div class="val" id="rT">–</div><div class="bar"><i id="bT"></i></div></div>
+        <div class="cell"><div class="lab">Supply</div><div class="val" id="rV">–</div><div class="bar"><i id="bV"></i></div></div>
+      </div>
+    </section>
+
+    <aside id="side">
+      <h2>Board</h2>
+      <div id="status"><div class="help">No board connected. Plug the ST-Link into this computer or phone (USB OTG), wire it to the board's SWD pads, and press Connect.</div></div>
+      <div id="err"></div>
+      <section id="flashBox" hidden><h2>Flash</h2><div id="flash"></div></section>
+      <section id="sumBox" hidden><h2>Exported</h2><div id="summaries"></div></section>
+      <section id="logBox" hidden><h2>Activity</h2><div id="log"></div></section>
+    </aside>
   </div>
-  <div id="renameForm" class="inline" hidden>
-    <input id="renameInput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Name">
-    <button id="renameGo">Save name</button>
-    <button id="renameCancel" class="plain">Cancel</button>
+
+  <div id="controls">
+    <div class="group">
+      <button id="connect" class="primary">Connect</button>
+      <button id="export" class="primary" hidden>Export</button>
+    </div>
+    <div class="sep"></div>
+    <div class="group">
+      <button id="record" title="Bench mode, blank flash: a 120 s full-rate recording">Record 120 s</button>
+      <button id="axesBtn" title="Stand the rocket nose-up and still first">Axis setup</button>
+      <button id="zero" title="Altitude reads 0 from here">Zero altitude</button>
+      <button id="rename">Rename</button>
+      <button id="erase" class="danger">Erase</button>
+    </div>
+    <div id="progress"></div>
+    <div class="group">
+      <button class="quiet ico" id="theme" title="Light or dark">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      </button>
+      <button class="quiet" id="disconnect" hidden>Disconnect</button>
+    </div>
   </div>
-  <div id="progress"></div>
-  <div id="confirm" hidden>
-    <div id="confirmText"></div>
-    <input id="confirmInput" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ERASE">
+</div>
+
+<div class="panel" id="confirm" hidden>
+  <h3>Erase the flash</h3>
+  <p id="confirmText"></p>
+  <div class="prow">
+    <input type="text" id="confirmInput" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="type ERASE">
     <button id="confirmGo" class="danger">Erase</button>
-    <button id="confirmCancel" class="plain">Cancel</button>
+    <button id="confirmCancel" class="quiet">Cancel</button>
   </div>
-  </section>
+</div>
 
-  <section id="liveBox" hidden>
-  <h2>Live</h2>
-  <div id="live"></div>
-  <div class="actions"><button id="zero" class="plain">Zero altitude</button></div>
-  </section>
+<div class="panel" id="renameForm" hidden>
+  <h3>Name this board</h3>
+  <p class="help">Kept on the board itself (firmware v4), so every phone and computer shows it. Up to 16 characters.</p>
+  <div class="prow">
+    <input type="text" id="renameInput" maxlength="16" autocomplete="off" spellcheck="false">
+    <button id="renameGo" class="primary">Save</button>
+    <button id="renameCancel" class="quiet">Cancel</button>
+  </div>
+</div>
 
-  <h2 id="sumHead" hidden>Exported</h2>
-  <div id="summaries"></div>
-
-  <section id="logBox" hidden>
-  <h2>Log</h2>
-  <div id="log"></div>
-  </section>
-</main>
+<script src="vendor/three.js"></script>
 <script src="stlink.js"></script>
 <script src="decode.js"></script>
+<script src="attitude.js"></script>
+<script src="view3d.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
