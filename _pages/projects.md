@@ -14,14 +14,14 @@ social: true # includes social icons at the bottom of the page
 <!-- pages/projects.md -->
 {% include ordered_projects.liquid %}
 <div class="projects">
-  <h2 class="projects-section-title">Featured Projects</h2>
+  <h2 class="projects-section-title">Featured</h2>
   <div class="row row-cols-1 row-cols-md-3">
     {% for project in featured_projects %}
       {% include projects.liquid %}
     {% endfor %}
   </div>
 
-  <h2 class="projects-section-title">Additional Projects</h2>
+  <h2 class="projects-section-title">More</h2>
   <div class="row row-cols-1 row-cols-md-3">
     {% for project in other_projects %}
       {% include projects.liquid %}
