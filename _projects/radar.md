@@ -157,6 +157,8 @@ We also compared people walking quickly and slowly in front of the radar, expect
 
 ## Reflection (not the retroreflector type)
 
+With our small radar and the tape measure, we could capture images that aligned with photos and satellite imagery. The retroreflector stood out in the tests it was involved in, and I was able to hide behind the trash can. The movement test was generally inconclusive. More controls for most of our experiments would help us draw stronger conclusions.
+
 LLRISE has been a huge influence on me. I'm now studying electrical engineering at Rice, and I've used what I learned about RF as a foundation to build on with [Rice Eclipse](https://eclipse.rice.edu/), at RTX BBN, and in EE classes.
 
 <div class="row justify-content-sm-center">
@@ -164,6 +166,5 @@ LLRISE has been a huge influence on me. I'm now studying electrical engineering 
         {% include figure.liquid loading="lazy" path="assets/img/radar/DSC00849.jpg" alt="Wilson holding a cardboard corner reflector beside the LLRISE 2024 banner, with a teammate on the other side" class="img-fluid rounded z-depth-1" zoomable=true %}
     </div>
 </div>
-
 
 Thank you to [Chiamaka Porter](https://www.linkedin.com/in/chiamaka-porter-b5b3a0a9/) and [Daphne Maldonado](https://www.linkedin.com/in/daphne-maldonado-7827371b3/) for making LLRISE possible, and to [Zac Chance](https://www.linkedin.com/in/zac-chance/), [Billy Maurer](https://www.linkedin.com/in/billy-maurer-5bbab5321/), Kate Dobson, and everyone at the Lincoln Laboratory for their support.
