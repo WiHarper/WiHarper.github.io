@@ -67,7 +67,7 @@ ninja.data = [{
               window.location.href = "/projects/clock/";
             },},{id: "projects-hardware-audio-control-for-windows-apps",
           title: 'Hardware Audio Control for Windows Apps',
-          description: "using all-original CAD, an Arduino Micro, and a fork of the deej project",
+          description: "a six-slider volume mixer I&#39;ve used daily since high school",
           section: "Projects",handler: () => {
               window.location.href = "/projects/deej/";
             },},{id: "projects-smart-nfc-holiday-cards-and-greeting-system",
