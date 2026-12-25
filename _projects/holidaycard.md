@@ -9,7 +9,7 @@ related_publications: false
 published: true
 ---
 
-*A holiday-themed follow-up to my [NFC-powered business card](https://wlsn.ee/nfc), supported by NextPCB.*
+*A holiday-themed follow-up to my [NFC-powered business card](https://wlsn.ee/nfc), supported by NextPCB. Featured by [Hackster.io](https://www.hackster.io/news/all-i-want-for-christmas-is-a-pcb-d7b8496ed9f5).*
 
 
 <div class="row justify-content-sm-center">

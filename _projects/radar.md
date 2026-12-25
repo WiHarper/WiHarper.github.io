@@ -1,269 +1,169 @@
 ---
 layout: page
-title: Synthetic Aperture Radar at MIT Lincoln Laboratory
-description: conducting and presenting research on SAR and Doppler at MIT LL RISE
+title: Experimenting with Synthetic Aperture Radar
+description: building and testing a handheld radar at MIT Lincoln Laboratory's LLRISE program
 img: assets/img/radar/PXL_20240724_022544293.NIGHT.jpg
 importance: 80
 category:
 related_publications: false
 ---
 
-**Authors:** [Wilson Harper](https://www.linkedin.com/in/wilson-harper/), [Rony Korab](https://www.linkedin.com/in/rony-korab/), [Soledad Quainoo](https://www.linkedin.com/in/soledad-quainoo-0a6a1331a/), and [Chloe Zabounidis](https://www.linkedin.com/in/chloe-zabounidis/)
 
-## What is Synthetic Aperture Radar?
-* Collects data by taking multiple snapshots of an area/surroundings to recreate a model 
-* Unlike other radar modes, SAR can be used for detailed 2D modeling 
 
-<div class="row">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/radar/PXL_20240724_022544293.NIGHT.jpg" alt="Close-up of a glowing radar unit on cardboard in grass at night" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-<div class="caption">
-    The radar
-</div>
+In summer 2024, before my senior year of high school, I attended [LLRISE](https://www.ll.mit.edu/outreach/llrise), a two-week radar workshop run by MIT Lincoln Laboratory for 26 students. [Chloe Zabounidis](https://www.linkedin.com/in/chloe-zabounidis/) and I built a synthetic aperture radar. With [Rony Korab](https://www.linkedin.com/in/rony-korab/) and [Soledad Quainoo](https://www.linkedin.com/in/soledad-quainoo-0a6a1331a/), we then came up with experiments to determine its capabilities. We presented our findings to Lincoln Labs staff.
 
----
 
-## SAR Modes
-* SAR Spotlight (Frame)
-* SAR Strip Map (Scan)
-
-<div class="row justify-content-sm-center">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/radar/from_slides/image15.png" alt="Diagram of SAR spotlight and strip map modes from an airplane" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-
----
-
-## Crossrange & Downrange
-* 
-**Range:** Distance from the radar to the target 
-* 
-**Crossrange:** Field perpendicular to the range 
-
-<div class="row justify-content-sm-center">
-    <div class="col-sm-6 mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/radar/from_slides/image8.png" alt="Diagram of a synthetic aperture with antenna positions and range" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-
-<div class="row justify-content-sm-center">
-    <div class="col-sm-6 mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/radar/from_slides/image6.png" alt="Diagram of crossrange and pixel size formulas for a radar image" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-
----
-
-## How our SAR works
-
-* Takes a specific number of data captures 
-* Data appears as radar pulse compression returns 
-* Combines data by back projection, like "smear and add" 
-
-<div class="row justify-content-sm-center">
-    <div class="col-sm-6 mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/radar/from_slides/image10.png" alt="Diagrams of range walk and back projection across antenna positions" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-
----
-
-## Smear and Add
-
-<div class="row mt-5">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/radar/from_slides/image9.png" alt="Colored wave pattern in a dome shape from a radar simulation" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/radar/from_slides/image45.png" alt="Colored wave pattern in a wide fan shape" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/radar/from_slides/image12.png" alt="Colored wave pattern in a narrow fan shape" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
+This is a radar image we captured laid over a screenshot from Google Earth. The circled bright spots line up with a tree and two poles. We made it by sliding our radar along a line.
 
 
 <div class="row">
     <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image22.png" alt="Speckled colored wave pattern from the radar returns" title=" " class="img-fluid rounded z-depth-1" %}
+        {% include figure.liquid loading="eager" path="assets/img/radar/from_slides/overlay.jpg" alt="Radar image laid over a satellite view of a road, with a tree and two poles circled where the radar saw them" class="img-fluid rounded z-depth-1" zoomable=true %}
     </div>
 </div>
 <div class="caption">
-    The final result
+    Radar data over satellite imagery from Google Earth
 </div>
 
----
 
-## Setup
 
-<div class="row justify-content-sm-center">
-    <div class="col-sm-6 mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image18.png" alt="Diagram of a radar on a tape measure recording range profiles" title=" " class="img-fluid rounded z-depth-1" %}
+We soldered and assembled the radar ourselves, based on a reference design made by Lincoln Labs.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/soldering.jpg" alt="Two students in safety glasses inspecting a small green circuit board" class="img-fluid rounded z-depth-1" zoomable=true %}
     </div>
 </div>
 <div class="caption">
-    Measurements are taken every inch
+    Putting the radar together
 </div>
 
-<div class="row justify-content-sm-center">
-    <div class="col-sm-6 mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image17.jpg" alt="Red radar unit with orange tabs set along a tape measure" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-<div class="caption">
-    The radar is moved along the tape measure every time a tone is heard
-</div>
+## How SAR works
 
----
-
-## Experiments: Finding the Limits of SAR
-
-### Settings
-* 
-**Mode:** MTI 
-* 
-**Voltage Gain:** 20 
-* 
-**Bandwidth:** 300 MHz 
-* 
-**SAR Step Size:** 60 
-
----
-
-### Experiment 1: Shadowing
-
-**Question:** Will a large object prevent our radar from detecting a smaller object placed directly behind it? 
-
-**Hypothesis:** A large plastic trash can will block the detection of Wilson because the trash can reflects most of the waves back to the radar. 
+A bigger antenna tends to capture a sharper image, but our radar is fairly small. Synthetic aperture radar helps alleviate that limitation by moving a small radar and combining the measurements as if they came from one large radar. We took a reading every inch for 60 steps, or about five feet.
 
 <div class="row justify-content-sm-center">
     <div class="col-sm-8 mt-3 mt-md-0">
-        {% include figure.liquid path="assets/img/radar/from_slides/image31.jpg" alt="Radar unit on cardboard in a grass field with city lights behind" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-    <div class="col-sm-4 mt-3 mt-md-0">
-        {% include figure.liquid path="assets/img/radar/from_slides/image36.jpg" alt="Smiling person sitting on a grass field at night" title=" " class="img-fluid rounded z-depth-1" %}
+        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image17.jpg" alt="Hands holding a red radar unit upright against a yellow tape measure" class="img-fluid rounded z-depth-1" zoomable=true %}
     </div>
 </div>
 <div class="caption">
-    The field where we ran the experiment 
+    We moved the radar one inch along the tape at 1 Hz
 </div>
 
----
+From a single reading, the radar can capture how far away an object is, but it can't determine the direction of the object. To synthesize this data, readings get smeared across an arc of every place the object could be. With all 60 readings added up, higher intensity areas represent overlap where objects are.
 
-<div class="row mt-5">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image26.png" alt="SAR image of an empty field used as a control" title=" " class="img-fluid rounded z-depth-1" %}
+<div class="row">
+    <div class="col-6 col-md-3 mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image9.png" alt="Smooth colored rings spreading out from the radar" class="img-fluid rounded z-depth-1" zoomable=true %}
     </div>
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image51.png" alt="SAR image with a circled return from a person" title=" " class="img-fluid rounded z-depth-1" %}
+    <div class="col-6 col-md-3 mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image45.png" alt="Rings starting to break up into shorter arcs" class="img-fluid rounded z-depth-1" zoomable=true %}
     </div>
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image29.png" alt="SAR image with a circled strong return from a person and a trash can" title=" " class="img-fluid rounded z-depth-1" %}
+    <div class="col-6 col-md-3 mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image12.png" alt="Arcs separating further into patches" class="img-fluid rounded z-depth-1" zoomable=true %}
+    </div>
+    <div class="col-6 col-md-3 mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image22.png" alt="Many small separate bright spots" class="img-fluid rounded z-depth-1" zoomable=true %}
     </div>
 </div>
 <div class="caption">
-    Empty field (control); just Wilson (control); Wilson & trash can 
+    As more readings are added, objects become clearer
 </div>
 
----
+Our radar used a bandwidth of 300 MHz, which results in a maximum range resolution of about 0.5 meters. This resolution means that things like metal poles show up as larger blobs.
 
-### Experiment 2: Movement
+## Spotting a Retroreflector 
 
-**Question:** How does a moving object's speed affect its appearance on a SAR image? 
+We scanned the plaza below a balcony at MIT's Stratton Student Center twice--once as a control and again with a retroreflector we made out of cardboard and foil. It bounces radar waves back toward where they came from, so it should look much brighter than its size might suggest.
 
-**Hypothesis:** The faster a target moves, the weaker it will appear on a SAR image. 
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/reflector-build.jpg" alt="Teammates holding and taping three triangles of cardboard into a corner" class="img-fluid rounded z-depth-1" zoomable=true %}
+    </div>
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/reflector-foil.jpg" alt="Finished foil-covered pyramid sitting on a plaza at night" class="img-fluid rounded z-depth-1" zoomable=true %}
+    </div>
+</div>
+<div class="caption">
+    Making the reflector
+</div>
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/reflectorvisual.jpg" alt="Two night photos of a plaza from a balcony, the second with a foil pyramid circled in pink" class="img-fluid rounded z-depth-1" zoomable=true %}
+    </div>
+</div>
+<div class="caption">
+    The plaza without and with the reflector (circled in pink)
+</div>
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/reflectordata.jpg" alt="Two radar images of the plaza, the second with a strong red spot circled in pink" class="img-fluid rounded z-depth-1" zoomable=true %}
+    </div>
+</div>
+<div class="caption">
+    The matching radar images without and with the reflector (the red object)
+</div>
+
+The retroreflector clearly did its job. It is the brightest spot in the second image, about 11 meters out.
+
+## Shielding
+
+Similar to the retroreflector test, we scanned an empty field at night as a control and then scanned it again with me sitting in it. Then, we put a large plastic trash can between me and the radar. We expected the can to reflect most of the signal and hide me.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/radar-trash-can.jpg" alt="Radar glowing green on a cardboard box in a dark field, with a trash can in the distance" class="img-fluid rounded z-depth-1" zoomable=true %}
+    </div>
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image36.jpg" alt="Wilson smiling at the camera while sitting in a dark field, with teammates in the distance" class="img-fluid rounded z-depth-1" zoomable=true %}
+    </div>
+</div>
+<div class="caption">
+    The radar facing the trash can, and me as the target
+</div>
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image51.png" alt="Radar image with a faint return circled at about 7.5 meters" class="img-fluid rounded z-depth-1" zoomable=true %}
+    </div>
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image29.png" alt="Radar image with a strong return circled at about 4.5 meters" class="img-fluid rounded z-depth-1" zoomable=true %}
+    </div>
+</div>
+<div class="caption">
+    Just me in the first image, and me behind the trash can in the second image
+</div>
+
+On my own, I show up at about 7.5 meters. With the trash can in the way, there's a much stronger return at about 4.5 meters, but there is no clear sign of me behind the trash can. We never scanned the trash can by itself, so we can't say how much of that second image is the can and how much is me. Getting that sort of control would be valuable.
+
+## Movement
+
+We also compared people walking quickly and slowly in front of the radar, expecting faster movement to look weaker. We also had cars driving by in the background. SAR assumes the scene doesn't change while the radar moves, which was not the case in this experiment. This meant that it was hard to separate one kind of motion from the other here. Faster movement didn't end up looking dramatically different.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        <video controls muted playsinline class="img-fluid rounded z-depth-1" preload="none" poster="{{ '/assets/img/radar/live-range-poster.jpg' | relative_url }}">
+            <source src="{{ '/assets/img/radar/live-range.mp4' | relative_url }}" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+</div>
+<div class="caption">
+    Radar data synced with the scene we were scanning
+</div>
+
+## Reflection (not the retroreflector type)
+
+LLRISE has been a huge influence on me. I'm now studying electrical engineering at Rice, and I've used what I learned about RF as a foundation to build on with [Rice Eclipse](https://eclipse.rice.edu/), at RTX BBN, and in EE classes.
 
 <div class="row justify-content-sm-center">
     <div class="col-sm-8 mt-3 mt-md-0">
-        {% include figure.liquid path="assets/img/radar/from_slides/image28.jpg" alt="Road and lake view with three objects circled in white" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-    <div class="col-sm-4 mt-3 mt-md-0">
-        {% include figure.liquid path="assets/img/radar/from_slides/image24.jpg" alt="Sidewalk and road at the testing location with a person near a wall" title=" " class="img-fluid rounded z-depth-1" %}
+        {% include figure.liquid loading="lazy" path="assets/img/radar/DSC00849.jpg" alt="Wilson holding a cardboard corner reflector beside the LLRISE 2024 banner, with a teammate on the other side" class="img-fluid rounded z-depth-1" zoomable=true %}
     </div>
 </div>
-<div class="caption">
-    Our testing location
-</div>
-
-<div class="row justify-content-sm-center">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/image33.jpg" alt="Range history plot next to a photo of a park road" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-<div class="caption">
-    The perspective of the radar and the produced data
-</div>
-
-**Results:**
-
-<div class="row justify-content-sm-center">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/fastandslow.jpg" alt="Two SAR images of a tree and pole from fast and slow motion" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-<div class="caption">
-    Results with fast movement (left) and slow movement (right)
-</div>
-
-<div class="row justify-content-sm-center">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/overlay.jpg" alt="SAR image overlaid on an aerial photo of a road" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-<div class="caption">
-    The results layered with Google Earth data
-</div>
-
----
-
-### Experiment 3: Aerial Data
-
-**Question:** Can we replicate aerial SAR data using our handheld radar? 
-
-**Hypothesis:** We will be able to capture useable aerial SAR data using our radar. 
-
-**Procedure:**
-
-<div class="row justify-content-sm-center">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/reflectorvisual.jpg" alt="Two photos of the scan area without and with a reflector" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-<div class="caption">
-    The location we scanned without reflector and with reflector
-</div>
 
 
-<div class="row justify-content-sm-center">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/radar/from_slides/reflectordata.jpg" alt="Two SAR images without and with a reflector" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-<div class="caption">
-    Aerial SAR data collection results without reflector and with reflector
-</div>
-
----
-
-## Conclusion
-
-* We demonstrated the ability of using SAR as a high-resolution 2D imaging method that overcomes traditional radar limitations. Using our small radar, we were able to create a larger synthetic aperture that captured much more detail.
-* Strip Map and Spotlight Modes: We focused primarily on the Strip Map mode, using it to create maps that could be confirmed with visual inspection and satellite imagery.
-* We determined that shadowing and blocking properties vary depending on an object's density or metallic properties. It was possible to obscure objects behind more reflective objects, although our SAR had some ability to "see around" objects.
-* Fast movement blurs the resulting image, creating smears and less useful data. Slower--or no--motion results in better clarity.
-* Aerial data was best collected at an angle. Scanning from 45 degrees down from horizontal created data that had a better contrast between foreground objects and the environment compared to scanning top-down. It also reduced shadowing compared to collecting data from a horizontal viewpoint.
-
-
----
-
-## Acknowledgements
-
-A special thanks to:
-* [Zac Chance](https://www.linkedin.com/in/zac-chance/)
-* [Billy Maurer](https://www.linkedin.com/in/billy-maurer-5bbab5321/)
-* Kate Dobson
-
-and the [MIT Lincoln Laboratory](https://www.ll.mit.edu/outreach/llrise).
+Thank you to [Chiamaka Porter](https://www.linkedin.com/in/chiamaka-porter-b5b3a0a9/) and [Daphne Maldonado](https://www.linkedin.com/in/daphne-maldonado-7827371b3/) for making LLRISE possible, and to [Zac Chance](https://www.linkedin.com/in/zac-chance/), [Billy Maurer](https://www.linkedin.com/in/billy-maurer-5bbab5321/), Kate Dobson, and everyone at the Lincoln Laboratory for their support.
