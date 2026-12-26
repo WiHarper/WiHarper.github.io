@@ -80,7 +80,7 @@ Like the business card, there's an easter egg that starts after ten seconds. Let
 
 ## Greeting Page
 
-My business card sends phones a link to [connect.wilsonharper.net](https://connect.wilsonharper.net), and I can point that subdomain anywhere I'd like. For these holiday cards, I wanted to do something a little more personalized. Using Base64 encoding and my link shortener, each holiday card sends friends to a a personalized greeting page. The name and note are encoded into the link, after the `h#`. I can include any Unicode character and new lines, and none of the message is revealed until someone goes to the page itself. Because the message is just in the URL, I'm able to use a simple static HTML page to decode it and avoid any backend work. 
+My business card sends phones a link to [connect.wilsonharper.net](https://connect.wilsonharper.net), and I can point that subdomain anywhere I'd like. For these holiday cards, I wanted to do something a little more personalized. Using Base64 encoding and my link shortener, each holiday card sends friends to a personalized greeting page. The name and note are encoded into the link, after the `h#`. I can include any Unicode character and new lines, and none of the message is revealed until someone goes to the page itself. Because the message is just in the URL, I'm able to use a simple static HTML page to decode it and avoid any backend work. 
 
 
 Here's an example link: [https://wlsn.ee/h#V2Vic2l0ZSBWaWV3ZXIKSGVsbG8gdGhlcmUh](https://wlsn.ee/h#V2Vic2l0ZSBWaWV3ZXIKSGVsbG8gdGhlcmUh)
