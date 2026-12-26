@@ -1,145 +1,272 @@
 ---
 layout: page
-title: Achieving Stable Flight in GPS-Denied Environments 
-description: featuring position-holding, a gripper, and sensor fusion with optical flow and LiDAR
+title: Achieving Stable Flight in GPS-Denied Environments
+description: a quadcopter that holds its position indoors and moves small objects
 img: assets/img/uav_images/PXL_20250402_002400514.PORTRAIT.jpg
 importance: 70
 category:
-related publications: false
+related_publications: false
 ---
 
+In high school, I started a drone team for my school's [Technology Student Association](https://tsaweb.org/) chapter and was its captain for three years. We built a quadcopter that could hover in place indoors without GPS and pick up and move objects. In 2024, we got third at the Washington TSA State Conference and competed at Nationals.
+
+I designed the UAV, did the wiring and software setup, and flew it. My teammates helped with design ideas, drafted engineering drawings, and built obstacles to practice with.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        <video controls muted playsinline preload="none" class="img-fluid rounded z-depth-1" aria-label="Quadcopter hovering beside a white PVC hurdle inside a netted arena" poster="{{ '/assets/img/uav_images/story/hover-poster.jpg' | relative_url }}">
+            <source src="{{ '/assets/img/uav_images/story/hover.mp4' | relative_url }}" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+</div>
+<div class="caption">
+    Position holding performance
+</div>
+
+## The Competition
+
+Competitors had to fly a quadcopter past obstacles inside a small netted area and move small objects. COTS drones were not allowed, and building our own was necessary anyway. This project proved to be quite the challenge. Consumer drones (think DJI) achieve such stable performance because of a complex suite of sensors. Most hobby drones don't have that.
+
+A teacher gave me a partially working FPV quadcopter, which I rebuilt to get practice flying, and I eventually scavenged it for parts.
+
+<div class="row justify-content-sm-center">
+    <div class="col-sm-8 mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/other_images/PXL_20230119_003632201.PORTRAIT.jpg" alt="Small black quadcopter with blue propellers on a table" class="img-fluid rounded z-depth-1" %}
+    </div>
+</div>
+<div class="caption">
+    The quadcopter I rebuilt
+</div>
+
+## The First Drone
+
+Our first drone had a 3D printed frame, partially designed by a teammate, with a claw underneath. This was my first time making a DIY quadcopter (or any complicated electronics project), and the learning curve with drone software and hardware felt very steep. Our first drone ran iNav and then ArduPilot, but the ArduPilot configuration was not ideal.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/story/first-frame.jpg" alt="White 3D printed quadcopter with blue propellers on a wooden table" class="img-fluid rounded z-depth-1" %}
+    </div>
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/story/claw.jpg" alt="Black 3D printed quadcopter lying upside down with a three-fingered claw on its underside" class="img-fluid rounded z-depth-1" %}
+    </div>
+</div>
+<div class="caption">
+    Two early frame designs
+</div>
+
+It flew eventually, but the frame wasn't nearly stiff enough, and it oscillated horribly.
+
+<div class="row justify-content-sm-center">
+    <div class="col-sm-8 mt-3 mt-md-0">
+        <video controls muted playsinline preload="none" class="img-fluid rounded z-depth-1" aria-label="Shaky onboard camera view over a lawn with flight data overlaid" poster="{{ '/assets/img/uav_images/story/pilot-view-poster.jpg' | relative_url }}">
+            <source src="{{ '/assets/img/uav_images/story/pilot-view.mp4' | relative_url }}" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+</div>
+<div class="caption">
+    The view from the drone's camera
+</div>
+
+That video does not show the full extent of the vibrations--it seemed like it was going to tear itself apart. Against my better judgement, I hot-glued wooden dowels to turn its X shape into a square, reinforcing the arms. This approach helped, but frankly, the design was just not up to the task. With our limited time, we pushed ahead and kept preparing for the competition.
+
+Then, just days before the 2023 state conference, it seemed to fall out of the air.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/story/crash.jpg" alt="Broken quadcopter on a workbench with its arms snapped off and one motor hanging by its wires" class="img-fluid rounded z-depth-1" %}
+    </div>
+</div>
+<div class="caption">
+    I honestly almost cried :(
+</div>
+
+
+It was not repairable in the time we had left. We had to withdraw from the competition. I'm still not sure exactly what caused the crash. The vibrations likely played a role, and my best guess is that they caused a control wire (RX SBUS, maybe?) to come loose.
+
+In a way, the cause didn't matter. Our drone had fundamental problems that made it unsuitable to compete with, and I didn't have enough practice flying it.
+
+## Starting Over
+
+We didn't reuse any of that first design. I taught myself CAD and designed new frame plates based on the open-source Source One V5, making them longer and adding mounting points for all of our sensors. The plates are 3D printed, so they were easy to customize. The arms and center brace are carbon fiber, though. This hybrid approach worked shockingly well.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/story/carbon-frame.jpg" alt="Bare quadcopter frame with four carbon fiber arms and a long black 3D printed plate" class="img-fluid rounded z-depth-1" %}
+    </div>
+</div>
+<div class="caption">
+    Carbon fiber arms with a 3D printed plate
+</div>
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        <video controls muted playsinline preload="none" class="img-fluid rounded z-depth-1" aria-label="Quadcopter taking off from a wooden step and blowing leaves away" poster="{{ '/assets/img/uav_images/story/takeoff-poster.jpg' | relative_url }}">
+            <source src="{{ '/assets/img/uav_images/story/takeoff.mp4' | relative_url }}" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+</div>
+<div class="caption">
+    The first flight of the year on the frame I designed
+</div>
+
+The landing gear kept breaking, so I redesigned it with metal inserts and screws that go all the way through. The extra weight was not significant compared to the rest of the drone.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/image7.jpg" alt="Four carbon fiber arms with thin 3D printed landing legs" class="img-fluid rounded z-depth-1" %}
+    </div>
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/image25.jpg" alt="Thicker black landing leg with metal screw inserts" class="img-fluid rounded z-depth-1" %}
+    </div>
+</div>
+<div class="caption">
+    The original landing gear and the stronger version
+</div>
+
+## Building It
+
+Much of the process is not dissimilar from a normal drone build. I started by making the frame. M3 inserts are set into the 3D printed plates so the screws can't strip the PLA. The motors, battery connector, and capacitor are all soldered to the ESC. The capacitor smooths out voltage spikes, preventing brownouts.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/image11.jpg" alt="Black 3D printed plate with metal inserts" class="img-fluid rounded z-depth-1" %}
+    </div>
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/image18.jpg" alt="ESC board with four motors and wires" class="img-fluid rounded z-depth-1" %}
+    </div>
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/image5.jpg" alt="ESC mounted on the frame with motors and wiring" class="img-fluid rounded z-depth-1" %}
+    </div>
+</div>
+<div class="caption">
+    Assembling the frame
+</div>
+
+We switched from a SpeedyBee flight controller to a Pixhawk. The SpeedyBee FC supposedly supported ArduPilot, but I found it to be lacking. The Pixhawk is above the ESC on a custom 3D printed mount. I used velcro so it's easy to remove, and there's a layer of cardboard in between to dampen vibrations. It gets power from a separate power module. The external compass, telemetry radio, video transmitter, camera, and servo all needed custom-soldered wiring.
+
+The compass and barometer are on the top plate to keep them away from large metallic objects and the battery and motor cables, since those cause electrical interference.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/image33.jpg" alt="Taped telemetry radio with a custom wiring harness and antenna" class="img-fluid rounded z-depth-1" %}
+    </div>
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/image40.jpg" alt="Pixhawk flight controller on its mount with a cardboard pad underneath" class="img-fluid rounded z-depth-1" %}
+    </div>
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/image38.jpg" alt="Small compass board with red LEDs on a black printed plate" class="img-fluid rounded z-depth-1" %}
+    </div>
+</div>
+<div class="caption">
+    The telemetry radio and its harness, the Pixhawk, and the compass
+</div>
+
+My favorite detail on the drone is one of the weirdest. Before the 2024 state competition, I realized I didn't have a good power supply for the servo motor. I noticed the video transmitter had a 5V battery eliminator circuit built in, so I wired the servo to it. Even when the servo stalled, the VTX could deliver enough power. This bodge ended up becoming a permanent choice because it worked perfectly fine.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/wiring_diagram.jpg" alt="Wiring diagram of the drone electronics" class="img-fluid rounded z-depth-1" %}
+    </div>
+</div>
+<div class="caption">
+    Wiring diagram
+</div>
+
+## Holding Position Without GPS
+
+Our goal was position holding, i.e. the ability to let go of the controls and have the quadcopter hover without moving. You'd usually use GPS for this, but that doesn't work indoors. Instead, the Pixhawk uses ArduPilot to combine measurements from several sensors:
+
+- Accelerometers, gyroscopes, and compasses in the Pixhawk measure acceleration, rotation, and heading. Accelerometers cannot hold position on their own because they tend to drift.
+- LiDAR measures altitude by using time-of-flight.
+- The barometer uses air pressure to find altitude, as a backup to the LiDAR. It's less accurate, and it especially struggles inside because of wind caused by the propellers. If the LiDAR and barometer get different readings, ArduPilot uses other sensors to determine which is more accurate.
+- Optical flow measures movement over the ground. It's essentially a camera pointed down, like the sensor in a computer mouse, and it's what makes position holding possible without GPS.
+
+The optical flow board actually has its own LiDAR built in, but its range was too short. We added a separate, more powerful one.
+
+<div class="row justify-content-sm-center">
+    <div class="col-sm-8 mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/story/sensors.jpg" alt="Blue optical flow board next to a black LiDAR sensor on the underside of the quadcopter" class="img-fluid rounded z-depth-1" %}
+    </div>
+</div>
+<div class="caption">
+    The optical flow sensor (blue) and LiDAR (black)
+</div>
+
+With all of these sensors and lots of time digging through ArduPilot parameters, we really did achieve position holding. I could let go of the sticks and leave the drone hovering in place. This control meant I could fly it with a much finer degree of precision in the competition. Without it, I don't know that we could have succeeded at all.
+
+### Choosing the Software
+
+There were two popular alternatives to ArduPilot that we considered: Betaflight and iNav. Betaflight is intended for racing drones, and it's not designed for holding position with optical flow and LiDAR.
+
+iNav seemed very promising. It was easy to configure, and the quadcopter flew well without any tuning. The big issue was that the drone couldn't take off in position hold mode. I had to take off in altitude hold mode and switch in the air, which meant a few hazardous seconds where I wasn't fully in control. It also supported less hardware. ArduPilot was harder to set up, but it was more configurable and could take off in position hold mode.
+
+### Tuning
+
+ArduPilot is configured using hundreds of parameters. They are edited in Mission Planner, which runs on a laptop. With a telemetry radio, we could change settings wirelessly and see altitude, battery voltage, and sensor readings in real time. After a flight, we could also go through the logs to see how the drone had behaved.
+
+We ran into two main challenges: 
+- The drone shook in flight until I turned down the PID gains. It was much less significant than our first drone but was still an issue. This tuning made it feel "floaty," but I could actually control it.
+- ArduPilot typically requires GPS, battery sensors, and more before it lets you arm the motors. Since we were flying in an enclosed space, we disabled checks that were not applicable.
+
+## Picking Things Up
+
+After the first claw that was bulky and weak, we went with something simpler: a 3D printed tray that gets tilted by a servo. It worked pretty well! At the 2024 state conference, we were able to drop off objects with it.
+
+For Nationals, I designed a gripper with two jaws that slide on a rack and pinion. I eventually extended its length so landing didn't have to be as precise.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/story/tray.jpg" alt="Square black 3D printed tray attached to a servo" class="img-fluid rounded z-depth-1" %}
+    </div>
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/story/gripper.jpg" alt="Underside of the quadcopter with an orange two-jaw gripper and blue servo" class="img-fluid rounded z-depth-1" %}
+    </div>
+</div>
+<div class="caption">
+    The tray and gripper
+</div>
+
+The gripper needed a continuous-rotation servo. Most servos rotate just 180 degrees, and the continuous ones I found were too weak, so I modified one. I opened up a strong servo, used a Dremel to grind down the pin that limits it, and glued its position sensor in place so it would spin freely. The plastic parts of the gripper are lubricated with candle wax to keep everything sliding smoothly.
+
+<div class="row">
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/image6.jpg" alt="Blue servo with its gears exposed" class="img-fluid rounded z-depth-1" %}
+    </div>
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/image30.jpg" alt="Metal servo gear held in tweezers, with its limiting pin ground down" class="img-fluid rounded z-depth-1" %}
+    </div>
+</div>
+<div class="caption">
+    Modifying the servo
+</div>
 
 
 <div class="row">
     <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/uav_images/PXL_20250402_002400514.PORTRAIT.jpg" alt="Quadcopter flying over grass in a yard" title="example image" class="img-fluid rounded z-depth-1" %}
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/cad/cad1.jpg" alt="CAD model of the quadcopter frame with gripper rack" class="img-fluid rounded z-depth-1" %}
+    </div>
+    <div class="col-sm mt-3 mt-md-0">
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/cad/cad2.jpg" alt="CAD model of the gripper rack and rail assembly" class="img-fluid rounded z-depth-1" %}
     </div>
 </div>
 <div class="caption">
-    The assembled UAV
+    The drone CAD
 </div>
-
-This UAV was built and iterated over the span of three years. It is capable of holding position in GPS-denied environments using optical flow and LiDAR. It was designed with a modular 3D-printed airframe and servo-actuated gripper to move payloads. It implements EKF sensor fusion, remote telemetry, and power distribution systems.
-
-
----
-
-<div class="row mt-5">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/uav_images/cad/cad3.jpg" alt="CAD model with gussets and a gear rack" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/uav_images/cad/cad1.jpg" alt="CAD model of the quadcopter frame with gripper rack" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="eager" path="assets/img/uav_images/cad/cad2.jpg" alt="CAD model of the gripper rack and rail assembly" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-<div class="caption">
-    The initial CAD
-</div>
-
-
----
-
-## **Photo Log** {#photo-log}
-
-| | |
-| :--- | :--- |
-| <img src="/assets/img/uav_images/image11.jpg" alt="Black 3D printed plate with metal inserts" loading="lazy" width="175" data-zoomable> | M3 inserts are set into the 3D printed middle plate. The inserts ensure that the PLA can't strip. |
-| :---: | :---- |
-| <img src="/assets/img/uav_images/image21.jpg" alt="Carbon fiber arm with two standoffs on its end" loading="lazy" width="175" data-zoomable> | We used carbon fiber arms instead of 3D printed plastic arms. This change allowed us to customize and expand our frame while retaining the rigidity and durability of a traditional full carbon fiber frame. |
-| <img src="/assets/img/uav_images/image7.jpg" alt="Four carbon fiber arms with 3D printed landing gear" loading="lazy" width="175" data-zoomable> | 3D printed landing gear are attached to each arm. These were used for initial assembly and testing and will later be swapped for more durable landing gear with metal inserts. |
-| <img src="/assets/img/uav_images/image2.jpg" alt="Black 3D printed bottom plate with standoffs and screws" loading="lazy" width="175" data-zoomable> | The bottom plate was also 3D printed for expandability. M3 standoffs were added to the edge for later construction. |
-| <img src="/assets/img/uav_images/image14.jpg" alt="3D printed plate with threaded posts and screws" loading="lazy" width="175" data-zoomable> | Components start to get screwed together. |
-| <img src="/assets/img/uav_images/image29.jpg" alt="Partly assembled frame with carbon arms and a plate" loading="lazy" width="175" data-zoomable> | The arms are mounted to the bottom plate. The center brace is also made of carbon fiber for better horizontal rigidity. |
-| <img src="/assets/img/uav_images/image4.jpg" alt="Assembled frame with top plate and standoffs" loading="lazy" width="175" data-zoomable> | The top plate is attached to the chassis. The four protruding screws in the center are where we will mount the flight controller (FC) and electronic speed controller (ESC). |
-| <img src="/assets/img/uav_images/image18.jpg" alt="ESC board with four motors and wires" loading="lazy" width="175" data-zoomable> | The motors are soldered to the ESC. The XT60 LiPo connector and a capacitor are soldered to the ESC. The capacitor smooths voltage spikes to prevent brownouts and dirty power for the FC. |
-| <img src="/assets/img/uav_images/image5.jpg" alt="ESC mounted on frame with motors and wiring" loading="lazy" width="175" data-zoomable> | The ESC is attached to the top plate. The motors are attached to the arms. |
-| <img src="/assets/img/uav_images/image23.jpg" alt="Motor on arm end with landing gear legs" loading="lazy" width="175" data-zoomable> | Each arm has four screw holes on the end. Two are for the motors and two are for the landing gear. The M3 spacers between the motor and the arm allow this to happen. |
-| <img src="/assets/img/uav_images/image13.jpg" alt="Frame with blue standoffs and a wired ESC board" loading="lazy" width="175" data-zoomable> | M3 standoffs are added to the chassis plates. Later, the top plate will be attached to these standoffs. |
-| <img src="/assets/img/uav_images/image12.jpg" alt="Small compass board with a wiring harness" loading="lazy" width="175" data-zoomable> | The combined barometer and magnetometer, or compass, is plugged into a custom-soldered wiring harness. |
-| <img src="/assets/img/uav_images/image16.jpg" alt="Receiver module in a black mount with wires" loading="lazy" width="175" data-zoomable> | The XM+ receiver is placed in a 3D printed mount and has wires soldered onto it. |
-| <img src="/assets/img/uav_images/image19.jpg" alt="Small video transmitter with wires and antenna" loading="lazy" width="175" data-zoomable> | The RDQ Mach 3 video transmitter (VTX) has wires soldered onto it. |
-| <img src="/assets/img/uav_images/image39.jpg" alt="Small blue sensor board with wires" loading="lazy" width="175" data-zoomable> | Wires are soldered onto the combined LiDAR/optical flow sensor. We are only using the optical flow function because the built-in LiDAR sensor doesn't have a long enough range. |
-| <img src="/assets/img/uav_images/image33.jpg" alt="Taped telemetry radio with wires and antenna" loading="lazy" width="175" data-zoomable> | The telemetry radio is plugged into a custom-soldered wiring harness. This radio allows wireless configuration of the quadcopter, as well as the ability to see telemetry data in real time. |
-| <img src="/assets/img/uav_images/image15.jpg" alt="Radio and receiver zip tied to the frame plate" loading="lazy" width="175" data-zoomable> | The telemetry radio and receiver are attached to the bottom plate of the chassis using a zip tie. |
-| <img src="/assets/img/uav_images/image28.jpg" alt="Power module with XT60 connector on the frame" loading="lazy" width="175" data-zoomable> | The power module is attached. This module provides clean power at a standard voltage for the Pixhawk. |
-| <img src="/assets/img/uav_images/image35.jpg" alt="Blue sensor board attached under the frame" loading="lazy" width="175" data-zoomable> | The LiDAR/optical flow sensor is attached to the underside of the bottom frame. |
-| <img src="/assets/img/uav_images/image26.jpg" alt="White velcro pad on a 3D printed mounting plate" loading="lazy" width="175" data-zoomable> | The custom 3D printed mounting plate for the Pixhawk flight controller is attached to the ESC. With velcro attached, the Pixhawk will hook in place for simple removal. |
-| <img src="/assets/img/uav_images/image22.jpg" alt="Small Foxeer camera with its lens" loading="lazy" width="175" data-zoomable> | The camera is attached to a mount that we will then attach to the quadcopter. |
-| <img src="/assets/img/uav_images/image17.jpg" alt="Loose video transmitter wiring with an antenna" loading="lazy" width="175" data-zoomable> | The wiring system for the video transmitter, camera, and servo motor is soldered up. See more details in the wiring diagram. |
-| <img src="/assets/img/uav_images/image1.jpg" alt="Camera mounted between blue standoffs" loading="lazy" width="175" data-zoomable> | The camera and its mount are attached to the middle chassis plate. |
-| <img src="/assets/img/uav_images/image38.jpg" alt="Black sensor module with a label on the frame" loading="lazy" width="175" data-zoomable> | The magnetometer/barometer is attached to the top chassis plate. It has been attached far away from large metallic objects and from battery/motor cables to prevent electrical interference. |
-| <img src="/assets/img/uav_images/image3.jpg" alt="Pixhawk flight controller on frame with a cardboard pad" loading="lazy" width="175" data-zoomable> | The external, more powerful LiDAR sensor is attached to the bottom of the quadcopter. |
-| <img src="/assets/img/uav_images/image40.jpg" alt="Small board with red LEDs on a black mount" loading="lazy" width="175" data-zoomable> | The Pixhawk is attached to the Pixhawk mount. Cardboard between the mount and the Pixhawk dampens vibrations. |
-| <img src="/assets/img/uav_images/image8.jpg" alt="Small video board with pin labels and a zip tie" loading="lazy" width="175" data-zoomable> | The VTX is zip-tied in place to the top chassis plate. |
-| <img src="/assets/img/uav_images/image36.jpg" alt="Black propeller guard around a motor" loading="lazy" width="175" data-zoomable> | Propeller guards are attached to the arms. |
-| <img src="/assets/img/uav_images/image27.jpg" alt="Propeller on a motor with landing gear legs" loading="lazy" width="175" data-zoomable> | The propellers are attached to the motors. |
-| <img src="/assets/img/uav_images/image25.jpg" alt="Black landing gear with metal screw inserts" loading="lazy" width="175" data-zoomable> | We made this new version of the landing gear with metal inserts and screws throughout, improving durability. |
-| <img src="/assets/img/uav_images/image6.jpg" alt="Blue servo with its gears exposed" loading="lazy" width="175" data-zoomable> | Typical servos are limited to a total of about 180 degrees. Continuous rotation servos exist, but many are too weak for our use. To overcome this, we have modified a standard servo to convert it to continuous rotation. First, the servo is opened. |
-| <img src="/assets/img/uav_images/image30.jpg" alt="Metal gear and bearing held in tweezers" loading="lazy" width="175" data-zoomable> | The servo is typically limited by the small light-gray pin. In the photograph, you can see that we have ground it down with a Dremel to remove the limit. Additionally, we have ground down the potentiometer and glued it in place. |
-| <img src="/assets/img/uav_images/image20.jpg" alt="Blue servo mounted on an orange 3D printed bracket" loading="lazy" width="175" data-zoomable> | The modified servo is attached to the gripper base, and a gear is attached to the servo spline.  |
-| <img src="/assets/img/uav_images/image31.jpg" alt="Orange printed bar next to a white candle" loading="lazy" width="175" data-zoomable> | Throughout the gripper's construction, it is lubricated with candle wax for smooth operation. |
-| <img src="/assets/img/uav_images/image9.jpg" alt="Orange printed gripper rack with a servo" loading="lazy" width="175" data-zoomable> | The second half of the gripper and the rack are attached. |
-| <img src="/assets/img/uav_images/image34.jpg" alt="Orange gripper attached to the frame with a servo" loading="lazy" width="175" data-zoomable> | The gripper assembly is attached to the middle plate of the quadcopter. Washers and nuts keep it in place. |
-| <img src="/assets/img/uav_images/image37.jpg" alt="Frame with an orange plate and cyan propellers" loading="lazy" width="175" data-zoomable> | The top plate is attached. The orange part on top of the plate is to prevent the battery from becoming punctured by the screws that go through the top plate.   |
-| :--- | :--- |
-
----
-
-## **Wiring Schematic** {#wiring-schematic}
 
 <div class="row">
     <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/uav_images/wiring_diagram.jpg" alt="Wiring diagram of the drone electronics" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-
----
-
-## **ArduPilot** {#ardupilot}
-
-ArduPilot is an open-source piece of software that is used for flight control and autonomous navigation. This software runs on the Pixhawk. Our ArduPilot setup used a number of sensors for flight operations:
-
-* Accelerometers, gyroscopes, and compasses: to understand its acceleration, speed, and changes in angle in a 3-dimensional space. These were built into the Pixhawk and did not have to be configured. One external compass was connected over I2C to keep it away from high-current, electromagnetically noisy battery lines. All of those sensors were calibrated in Mission Planner for accuracy.  
-* LiDAR: to measure altitude from the ground. This sensor is placed facing down and times how long a beam of light takes to bounce off of the ground to measure the quadcopter's height. This allows for accurate altitude control, enhancing control. The LiDAR sensor is connected over UART to the TELEM 2 port and configured in Mission Planner.  
-* Barometer: to measure air pressure to find altitude, as a backup to the LiDAR. However, the LiDAR is more accurate and is unaffected by propeller wash, unlike the barometer. If the LiDAR and barometer measure dramatically different altitudes, ArduPilot uses other sensors to determine which is most accurate. The barometer is built into the I2C compass module.  
-* Optical flow: to measure movement, essentially a camera pointed at the ground--like a computer mouse sensor. Our goal is to enable position holding--i.e., the ability to remove all controller inputs and have the quadcopter hover, motionless. This task requires precise location measurements, and accelerometers are not accurate on their own to accomplish this--they tend to drift. A GPS receiver would usually be required for position holding, but GPS does not work indoors. However, an optical flow sensor is, of course, able to operate inside and is capable of enabling position holding, increasing the quadcopter's stability. The sensor is connected over UART to the SERIAL 4 port and configured and calibrated in Mission Planner.
-
-There were two popular alternatives to ArduPilot that we considered and dismissed: Betaflight and iNav. Betaflight is intended for racing drones, and, as such, it lacks the ability to use optical flow or LiDAR sensors and cannot hold altitude, much less position. On the other hand, iNav seemed very promising: It is very easy to configure, and the quadcopter flew well without tuning. However, iNav is less powerful and less configurable than ArduPilot. For example, it is impossible to take off in Position Hold mode in iNav. Instead, the pilot must take off in Altitude Hold mode and switch to Position Hold mode in the air, which is not a limitation in ArduPilot. This limitation creates a few hazardous seconds where the pilot is not fully in control. Additionally, iNav has worse hardware compatibility than ArduPilot. Therefore, ArduPilot was the best option for our quadcopter.
-
-Still, ArduPilot led to some challenges. There were strong oscillations in flight, and completing pre-arm checks was difficult. Oscillations were solved by turning down PID loop sensitivity, which made the drone feel "floaty" but led to controlled flight. ArduPilot normally looks for GPS, battery sensors, and more before allowing the pilot to arm. We disabled those checks because we are flying in an enclosed space where those features are unnecessary. Finally, configuring all sensors took time but was doable with help from our resources. 
-
----
-
-<div class="row mt-5">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/uav_images/other_images/PXL_20230115_233634620.PORTRAIT.jpg" alt="Quadcopter frame with LiPo battery on a glossy table" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/uav_images/other_images/PXL_20230119_003632201.PORTRAIT.jpg" alt="Carbon fiber quadcopter with blue propellers on a table" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/uav_images/other_images/PXL_20230312_235735093.jpg" alt="Black 3D printed cage drone with blue propellers" title=" " class="img-fluid rounded z-depth-1" %}
+        {% include figure.liquid loading="lazy" path="assets/img/uav_images/story/gripper-drawing.png" alt="Engineering drawing of the gripper parts with dimensions" class="img-fluid rounded z-depth-1" %}
     </div>
 </div>
 <div class="caption">
-    Older versions
+    A teammate's engineering drawing of the gripper
 </div>
 
----
+## Reflection
 
-## **Mission Planner** {#mission-planner}
+Air from the propellers could blow away the objects we were trying to pick up, which is a bit of a problem for a drone that picks up objects. I'd try slightly smaller propellers with more spacing between them. I'd also spend a lot more time flying. We put most of our time into designing and building the drone and not nearly enough into practicing with it.
 
-ArduPilot is configured through the use of parameters--hundreds of values that refer to specific settings. To configure something specific in ArduPilot, the user must edit one of those parameters. To tell ArduPilot that our optical flow sensor uses the MSP communications protocol, for example, we must set the RNGFND1\_TYPE parameter to the value of 32, which internally represents MSP. This is where Ground Control Station--or GCS--software comes in. This software allows the user to easily change parameters in a human-readable format. Furthermore, many GCS software choices let the pilot view live telemetry data, access flight logs, and more. There are two primary GCS choices for ArduPilot: Mission Planner and QGroundControl. QGroundControl is cross-platform and has a more user-friendly interface. However, its capabilities are more limited than Mission Planner's, so we decided to use Mission Planner.
-
-If we were operating with GPS, Mission Planner would let us create waypoints and define commands for autonomous use--but, of course, we aren't performing those operations. However, Mission Planner still gives real-time telemetry data using the 3DR radio, which tracks the vehicle's altitude, speed, battery voltage and draw, and sensor readings. Using this information, fine adjustments can be made to the drone using Mission Planner in conjunction with ArduPilot. Flight logs are also recorded for review later on, which can give us important insights about the drone's behavior. 
-
----
-
-<div class="row">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid loading="lazy" path="assets/img/uav_images/other_images/IMG_20240629_003631.jpg" alt="Quadcopter with blue propellers flying over a carpet" title=" " class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
+Even with those caveats, I'm tremendously proud of what I accomplished with this project. I went into it with limited electronics and hardware experience and managed to make a custom drone with capabilities uncommon in the hobby space. It taught me so much about every aspect of the engineering process, and the knowledge I gained paid off well into college.

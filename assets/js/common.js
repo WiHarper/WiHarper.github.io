@@ -40,7 +40,7 @@ $(document).ready(function () {
       var details = document.createElement("details");
       details.className = "toc-mobile";
       var summary = document.createElement("summary");
-      summary.textContent = "On this page";
+      summary.textContent = "Contents";
       details.appendChild(summary);
       var list = document.createElement("ul");
       tocLinks.each(function () {

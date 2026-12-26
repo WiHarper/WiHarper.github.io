@@ -1572,7 +1572,7 @@ mjx-container[jax="CHTML"][display="true"] {
   margin-top: 1rem;
 }
 
-// Phone-only "On this page" list (built in common.js from the sidebar links)
+// Phone-only "Contents" list (built in common.js from the sidebar links)
 .toc-mobile {
   display: none;
 }
@@ -1670,7 +1670,7 @@ mjx-container[jax="CHTML"][display="true"] {
 
 // Wide screens: the text column keeps its width but is centred on the page (lining up with the
 // footer), and the heading sidebar sits just to its left. Narrower windows keep the plain
-// two-column layout, and phones get the collapsed "On this page" list instead.
+// two-column layout, and phones get the collapsed "Contents" list instead.
 @media (min-width: 1150px) {
   .toc-layout {
     position: relative;
