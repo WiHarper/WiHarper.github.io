@@ -106,7 +106,7 @@ As with the original, iPhones don't power the card long enough for it to light u
 
 ## Wrap-Up
 
-I've really enjoyed this project. I got to relax a bit and focus on aesthetics and user experience, since I knew the PCB itself was good to go. Passing the cards out has been a blast, and peoples' reactions to the customized greeting are super fun to see. 
+I've really enjoyed this project. I got to relax a bit and focus on aesthetics and user experience, since I knew the PCB itself was good to go. Passing the cards out has been a blast, and people's reactions to the customized greeting are super fun to see. 
 
 <div class="row justify-content-sm-center">
     <div class="col-sm mt-3 mt-md-0">
