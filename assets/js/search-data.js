@@ -65,7 +65,7 @@ ninja.data = [{
               window.location.href = "/projects/signage/";
             },},{id: "projects-achieving-stable-flight-in-gps-denied-environments",
           title: 'Achieving Stable Flight in GPS-Denied Environments',
-          description: "featuring position-holding, a gripper, and sensor fusion with optical flow and LiDAR",
+          description: "a quadcopter that holds its position indoors and moves small objects",
           section: "Projects",handler: () => {
               window.location.href = "/projects/uav/";
             },},{
